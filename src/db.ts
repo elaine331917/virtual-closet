@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
+import type { ShapeId } from './templates';
 
 export interface Photo {
   id: number;
@@ -6,8 +7,65 @@ export interface Photo {
   createdAt: number;
 }
 
+export type Category = 'tops' | 'bottoms' | 'dresses' | 'shoes' | 'jackets' | 'accessories';
+/** Where an item goes in an outfit (used by the Milestone 4 rules). */
+export type Slot = 'top' | 'bottom' | 'onepiece' | 'shoes' | 'outer' | 'accessory';
+export type Warmth = 'light' | 'medium' | 'heavy';
+export type Occasion = 'casual' | 'work' | 'formal' | 'sport';
+
+export interface Item {
+  /** UUID, so items can sync to a server later without renumbering. */
+  id: string;
+  createdAt: number;
+  updatedAt: number;
+  source: 'template' | 'photo';
+  shape?: ShapeId; // template items
+  photoId?: number; // photo items
+  /** Unknown for photos until they are tagged (Milestones 5–6). */
+  category?: Category;
+  slot?: Slot;
+  color?: string; // hex
+  colorName?: string; // preset name or "Custom"; never part of `name`
+  warmth?: Warmth;
+  occasions: Occasion[];
+  rainSafe: boolean;
+  name: string;
+  /** Fields the user changed by hand, so AI tags never overwrite them. */
+  editedFields: string[];
+}
+
 export const db = new Dexie('virtual-closet') as Dexie & {
   photos: EntityTable<Photo, 'id'>;
+  items: EntityTable<Item, 'id'>;
 };
 
 db.version(1).stores({ photos: '++id, createdAt' });
+
+// Version 2 adds items. Every photo saved before this becomes an untagged item.
+db.version(2)
+  .stores({ photos: '++id, createdAt', items: 'id, createdAt, updatedAt, category' })
+  .upgrade(async (tx) => {
+    const photos: Photo[] = await tx.table('photos').toArray();
+    await tx.table('items').bulkAdd(photos.map((p) => photoItem(p.id, p.createdAt)));
+  });
+
+export function photoItem(photoId: number, createdAt = Date.now()): Item {
+  return {
+    id: crypto.randomUUID(),
+    createdAt,
+    updatedAt: createdAt,
+    source: 'photo',
+    photoId,
+    occasions: [],
+    rainSafe: false,
+    name: 'Untagged item',
+    editedFields: [],
+  };
+}
+
+export async function deleteItem(item: Item) {
+  await db.transaction('rw', db.items, db.photos, async () => {
+    await db.items.delete(item.id);
+    if (item.photoId != null) await db.photos.delete(item.photoId);
+  });
+}

@@ -119,17 +119,172 @@ h1 { font-size: 30px; font-weight: 700; margin: 0; }
   margin: 0;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: 14px 12px;
 }
-.grid li { position: relative; aspect-ratio: 1; }
-.grid img {
+.grid li { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tile {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--chip);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.tile img { width: 100%; height: 100%; object-fit: cover; }
+.tile-name {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  min-width: 0;
+}
+.tile-name span:not(.dot) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dot { width: 10px; height: 10px; flex-shrink: 0; border-radius: 50%; border: 1px solid var(--outline); }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0 -24px;
+  padding: 0 24px;
+  scrollbar-width: none;
+}
+.chip {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.chip[aria-pressed='true'] { background: var(--ink); color: #fff; font-weight: 600; }
+
+/* Bulk add */
+.field { display: flex; flex-direction: column; gap: 8px; }
+.step { margin: 0; font-size: 15px; font-weight: 600; }
+.muted-inline { font-weight: 500; color: var(--muted); }
+.shape-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.shape-tile {
+  position: relative;
+  min-height: 76px;
+  padding: 4px 0;
+  border-radius: 14px;
+  border: 2px solid var(--chip);
+  background: var(--surface);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.shape-tile[aria-pressed='true'] { border-color: var(--ink); }
+.check {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.check svg { fill: none; stroke: #fff; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.swatches { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.swatch {
+  position: relative;
+  aspect-ratio: 1;
+  width: 100%;
+  min-height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--outline);
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.swatch[aria-pressed='true'], .swatch.custom[data-on='true'] {
+  border: 3px solid var(--bg);
+  box-shadow: 0 0 0 3px var(--accent);
+}
+.swatch.custom { background: conic-gradient(#b23a3a, #d4b13f, #4f7a55, #4a6fa5, #7a4fa0, #b23a3a); }
+.swatch.custom input {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  border-radius: 14px;
-  background: var(--chip);
-  border: 1px solid var(--chip);
+  opacity: 0;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
 }
+.swatch.custom:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.swatch.custom svg {
+  padding: 2px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.preview-strip { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; overflow-x: auto; }
+.preview-strip button {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  border: 1px solid var(--outline);
+  background: var(--surface);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.preview-empty {
+  margin: 0;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--outline);
+  border-radius: 12px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.added { margin: 0; min-height: 1.4em; text-align: center; font-weight: 500; }
+
 .delete {
   position: absolute;
   top: 2px;
