@@ -1,0 +1,35 @@
+# Flows and wireframes
+
+The wireframes are on a Claude Design canvas: [Virtual Closet wireframes](https://claude.ai/artifact/BNfCEGWBVDGneUwFXH8ih1). Press Play on any screen to click through it.
+
+## Screens
+
+1. **Welcome and install:** "Add to Home Screen" steps before the first save, then "Try the demo closet" or "Start my own closet". Shown only in Safari.
+2. **Closet:** 3-column grid, category chips, and a Filters sheet for color, warmth and occasion (filters come after the MVP).
+3. **Add items:** Templates (pick several shapes and one color, see what will be saved, add them all) or Photo (square crop guide).
+4. **Item detail and edit:** name, category, color, warmth, occasions, rain-safe. Fields you change are marked and never overwritten by AI.
+5. **Outfits:** "Create new outfit" at the top, then saved outfits.
+6. **New outfit:** occasion, weather and an optional color preference, then "Suggest outfit".
+7. **Suggested outfit:** a collage with top above bottom and jacket, shoes and accessories down the side, plus Shuffle, thumbs up/down, never pair and Save.
+
+## Navigation
+
+Three tabs: Closet, Add and Outfits. Routes live in the URL hash (`#/closet`, `#/add`, `#/outfits`), so the static Worker and the offline cache need no server routes.
+
+## Rules from the design review
+
+- Item names never include the color, since color is its own tag.
+- The color picker has a custom color option.
+- Accessories (bag, glasses, jewelry) are optional in outfits.
+
+## Palette (WCAG AAA)
+
+| Role | Color | Contrast |
+|---|---|---|
+| Background | `#F3EAF4` lavender mist | — |
+| Chips, controls | `#EADDE1` lavender blush | — |
+| Text, primary buttons | `#2B322E` | 11:1 |
+| Secondary text | `#454E49` | 7.3:1 |
+| Accent (white text on it) | `#6B4656` deep mauve | 8:1 |
+| Outlines | `#6A766F` dim grey | 3:1+ |
+| Decoration only | `#AB8291` dusty mauve, `#E5CEDC` thistle | — |

@@ -12,8 +12,8 @@ export default defineConfig({
         name: 'Virtual Closet',
         short_name: 'Closet',
         description: 'Your clothes, on your phone.',
-        theme_color: '#1f2a44',
-        background_color: '#f7f5f2',
+        theme_color: '#f3eaf4',
+        background_color: '#f3eaf4',
         display: 'standalone',
         start_url: '/',
         icons: [

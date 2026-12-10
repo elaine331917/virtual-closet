@@ -1,6 +1,6 @@
 # Virtual Closet
 
-An installable web app (PWA) for your clothes. Milestone 1: add a photo and see it on screen.
+An installable web app (PWA) for your clothes. Done so far: add a photo and see it in your closet (Milestone 1), and three tabs, Closet, Add and Outfits, in the new lavender palette (Milestone 2). Wireframes and flows: [docs/flows.md](docs/flows.md).
 
 - React + TypeScript + Vite, `vite-plugin-pwa` (offline + installable), Dexie (photos stored on the device in IndexedDB).
 - Photos are resized to 1600 px on the phone and re-encoded as JPEG, which strips EXIF/location data.
