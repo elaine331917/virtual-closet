@@ -1,4 +1,4 @@
-import Dexie, { type EntityTable } from 'dexie';
+import Dexie, { type EntityTable, type Table } from 'dexie';
 import type { ShapeId } from './templates';
 
 export interface Photo {
@@ -36,9 +36,40 @@ export interface Item {
   editedFields: string[];
 }
 
+export type Weather = 'hot' | 'mild' | 'cold' | 'rain';
+
+/** A thumbs up or down on a suggested outfit. */
+export interface Feedback {
+  id: number;
+  itemIds: string[];
+  vote: 1 | -1;
+  occasion: Occasion;
+  weather: Weather;
+  date: number;
+}
+
+/** Two items that should never be suggested together. Stored with a < b. */
+export interface NeverPair {
+  a: string;
+  b: string;
+}
+
+export interface Outfit {
+  id: string; // UUID
+  updatedAt: number;
+  savedAt: number;
+  itemIds: string[];
+  occasion: Occasion;
+  weather: Weather;
+  colorPref?: string;
+}
+
 export const db = new Dexie('virtual-closet') as Dexie & {
   photos: EntityTable<Photo, 'id'>;
   items: EntityTable<Item, 'id'>;
+  feedback: EntityTable<Feedback, 'id'>;
+  neverPair: Table<NeverPair, [string, string]>;
+  outfits: EntityTable<Outfit, 'id'>;
 };
 
 db.version(1).stores({ photos: '++id, createdAt' });
@@ -50,6 +81,19 @@ db.version(2)
     const photos: Photo[] = await tx.table('photos').toArray();
     await tx.table('items').bulkAdd(photos.map((p) => photoItem(p.id, p.createdAt)));
   });
+
+// Version 3 adds outfit feedback, never-pair rules and saved outfits.
+db.version(3).stores({
+  photos: '++id, createdAt',
+  items: 'id, createdAt, updatedAt, category',
+  feedback: '++id, date',
+  neverPair: '[a+b]',
+  outfits: 'id, savedAt',
+});
+
+export function pairKey(x: string, y: string): NeverPair {
+  return x < y ? { a: x, b: y } : { a: y, b: x };
+}
 
 export function photoItem(photoId: number, createdAt = Date.now()): Item {
   return {
