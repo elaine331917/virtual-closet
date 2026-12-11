@@ -5,18 +5,22 @@ import Closet from './screens/Closet';
 import Add from './screens/Add';
 import Outfits from './screens/Outfits';
 import ItemEdit from './screens/ItemEdit';
+import Screen, { useTransitionDir } from './Screen';
 
 const screens = { closet: Closet, add: Add, outfits: Outfits };
+// Tabs left to right; editing an item sits just past the Closet tab.
+const rank = { closet: 0, item: 0.5, add: 1, outfits: 2 };
 
 function TabScreen({ tab }: { tab: Tab }) {
-  const Screen = screens[tab];
-  return <Screen />;
+  const View = screens[tab];
+  return <View />;
 }
 
 export default function App() {
   const route = useRoute();
   const key = route.name === 'item' ? `item/${route.id}` : route.name;
   const mainRef = useRef<HTMLElement>(null);
+  const dir = useTransitionDir(key, rank[route.name]);
 
   // On tab change, start at the top and move focus to the new screen for screen readers.
   useEffect(() => {
@@ -27,7 +31,9 @@ export default function App() {
   return (
     <>
       <main ref={mainRef} tabIndex={-1}>
-        {route.name === 'item' ? <ItemEdit key={key} id={route.id} /> : <TabScreen tab={route.name} />}
+        <Screen key={key} dir={dir}>
+          {route.name === 'item' ? <ItemEdit id={route.id} /> : <TabScreen tab={route.name} />}
+        </Screen>
       </main>
       {/* Editing an item happens inside the Closet tab. */}
       <TabBar active={route.name === 'item' ? 'closet' : route.name} />

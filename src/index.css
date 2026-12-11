@@ -26,9 +26,7 @@ main {
   margin: 0 auto;
   padding: calc(env(safe-area-inset-top) + 24px) 24px
     calc(env(safe-area-inset-bottom) + var(--tabbar-h) + 24px);
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  overflow-x: clip; /* thrown cards and sliding screens don't make the page scroll sideways */
 }
 main:focus { outline: none; }
 
@@ -500,3 +498,86 @@ button.back { border: 0; background: none; padding: 0 6px; color: var(--ink); fo
   cursor: pointer;
 }
 .outfit-card-text { display: flex; flex-direction: column; gap: 4px; }
+
+/* ---------- Motion ---------- */
+
+/* Screen changes: slide in from the side you're heading towards, or rise in for sideways moves. */
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  animation: screen-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.screen[data-dir='initial'] { animation: none; }
+.screen[data-dir='forward'] { --enter-x: 32px; }
+.screen[data-dir='back'] { --enter-x: -32px; }
+.screen[data-dir='none'] { --enter-y: 10px; }
+@keyframes screen-in {
+  from { opacity: 0; transform: translate(var(--enter-x, 0), var(--enter-y, 0)); }
+}
+
+/* Tap feedback */
+.button, .chip, .icon-button, .shape-tile, .swatch, .draft, .outfit-card, .tile, .segmented button {
+  transition: transform 120ms ease, background-color 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+.button:active:not(:disabled), .chip:active:not(:disabled), .icon-button:active:not(:disabled),
+.shape-tile:active, .draft:active, .outfit-card:active, .tile-link:active .tile { transform: scale(0.97); }
+.swatch:active { transform: scale(0.9); }
+.tabbar a::after { width: 6px; transition: width 220ms ease, background-color 220ms ease; }
+.tabbar a[aria-current='page']::after { width: 20px; }
+
+/* Outfit deck: face-down cards under the current suggestion. */
+.deck { position: relative; perspective: 1000px; padding-bottom: 20px; }
+.card-back {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 340px;
+  border-radius: 18px;
+  border: 3px solid var(--surface);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.22) 0 18%, transparent 19%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.09) 0 8px, transparent 8px 16px),
+    linear-gradient(160deg, var(--accent), var(--decor));
+  box-shadow: 0 4px 12px rgba(43, 50, 46, 0.12);
+  transform-origin: bottom center;
+}
+.back-1 { transform: translateY(10px) scale(0.95); z-index: 1; }
+.back-2 { transform: translateY(20px) scale(0.9); z-index: 0; opacity: 0.85; }
+.card-top { position: relative; z-index: 2; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
+.card-top:active { cursor: grabbing; }
+.card-face {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 8px 22px rgba(43, 50, 46, 0.16);
+  animation: card-reveal 560ms cubic-bezier(0.2, 0.8, 0.2, 1) 60ms both;
+}
+.card-face img { -webkit-user-drag: none; pointer-events: none; }
+/* A shine sweeps across the new card, like pulling it from a pack. */
+.card-face::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.7) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: card-shine 900ms ease 420ms both;
+  pointer-events: none;
+}
+@keyframes card-reveal {
+  0% { transform: translateY(18px) rotateY(88deg) scale(0.94); }
+  60% { transform: translateY(-4px) rotateY(-8deg) scale(1.02); }
+  100% { transform: none; }
+}
+@keyframes card-shine { to { transform: translateX(120%); } }
+.swipe-hint { margin: -8px 0 0; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .screen { animation: screen-fade 160ms ease both; }
+  .screen[data-dir='initial'] { animation: none; }
+  @keyframes screen-fade { from { opacity: 0; } }
+  .card-face { animation: screen-fade 200ms ease both; }
+  .card-face::after { display: none; }
+  .button:active, .chip:active, .icon-button:active, .shape-tile:active, .draft:active, .outfit-card:active, .tile-link:active .tile, .swatch:active { transform: none; }
+}
