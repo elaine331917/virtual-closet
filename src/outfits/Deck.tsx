@@ -22,12 +22,15 @@ export default function Deck({
   cardKey,
   onThrown,
   backs = 2,
+  locked = false,
   children,
   ref,
 }: {
   cardKey: string | number;
   /** How many cards to show waiting under the top one (0–2). */
   backs?: number;
+  /** No swiping: there is no other card to show. Buttons can still throw the card. */
+  locked?: boolean;
   onThrown: (dir: 1 | -1) => void;
   children: ReactNode;
   ref?: Ref<DeckHandle>;
@@ -51,13 +54,18 @@ export default function Deck({
     if (reducedMotion()) return onThrown(dir);
     setPhase('leaving');
     setDx(dir * Math.max(window.innerWidth, 400) * 1.1);
-    timer.current = window.setTimeout(() => onThrown(dir), LEAVE_MS);
+    timer.current = window.setTimeout(() => {
+      onThrown(dir);
+      // If no new card was dealt, bring this one back rather than leave an empty spot.
+      setPhase('returning');
+      setDx(0);
+    }, LEAVE_MS);
   }
 
   useImperativeHandle(ref, () => ({ throwCard: leave }));
 
   function onPointerDown(e: React.PointerEvent) {
-    if (phase === 'leaving' || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (locked || phase === 'leaving' || (e.pointerType === 'mouse' && e.button !== 0)) return;
     start.current = { x: e.clientX, y: e.clientY, t: performance.now(), locked: false };
   }
 
@@ -104,7 +112,7 @@ export default function Deck({
       {backs >= 1 && <div className="card-back back-1" aria-hidden="true" />}
       <div
         key={cardKey}
-        className="card-top"
+        className={locked ? 'card-top locked' : 'card-top'}
         style={style}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

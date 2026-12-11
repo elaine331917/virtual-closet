@@ -325,7 +325,7 @@ function Suggestion({ req, onBack }: { req: Request; onBack: () => void }) {
   return (
     <>
       {header}
-      <Deck ref={deck} cardKey={`${round}-${index}`} onThrown={onThrown} backs={Math.min(2, cards.length - 1)}>
+      <Deck ref={deck} cardKey={`${round}-${index}`} onThrown={onThrown} backs={Math.min(2, cards.length - 1)} locked={cards.length < 2}>
         <Collage items={outfitItems} />
       </Deck>
       <div className="deck-count">
