@@ -13,7 +13,6 @@ import {
 } from '../closetFilter';
 import { db, type Item } from '../db';
 import { href, itemHref } from '../router';
-import { categories } from '../templates';
 import ShapeIcon from '../templates/ShapeIcon';
 import FilterSheet from './FilterSheet';
 
@@ -31,8 +30,7 @@ export default function Closet() {
     setFiltersState(f);
     saveFilters(f);
   };
-  // The category chips show their own state, so the pills list only the other kinds.
-  const pills = FILTER_KINDS.filter((k) => k !== 'category').flatMap((kind) =>
+  const pills = FILTER_KINDS.flatMap((kind) =>
     filters[kind].map((value) => ({ kind, value, label: optionLabel(kind, value) })),
   );
   // Removing a pill takes its button away, so move focus to the next pill or the Filters button.
@@ -62,26 +60,6 @@ export default function Closet() {
 
       {items && items.length > 0 && (
         <>
-          <div className="chips" role="group" aria-label="Show categories">
-            <button
-              className="chip"
-              aria-pressed={filters.category.length === 0}
-              onClick={() => setFilters({ ...filters, category: [] })}
-            >
-              All
-            </button>
-            {categories.map((c) => (
-              <button
-                key={c.id}
-                className="chip"
-                aria-pressed={filters.category.includes(c.id)}
-                onClick={() => setFilters(toggle(filters, 'category', c.id))}
-              >
-                {c.label}
-              </button>
-            ))}
-          </div>
-
           <div className="filter-bar">
             <button
               ref={filterButton}

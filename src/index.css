@@ -638,13 +638,14 @@ button.back { border: 0; background: none; padding: 0 6px; color: var(--ink); fo
   align-items: center;
   justify-content: center;
 }
-.pills { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.pills { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px 6px; }
 .pill {
-  min-height: 44px;
-  padding: 0 12px 0 14px;
+  position: relative;
+  min-height: 34px;
+  padding: 0 8px 0 11px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   border-radius: 999px;
   border: 1px solid var(--outline);
   background: var(--surface);
@@ -654,8 +655,13 @@ button.back { border: 0; background: none; padding: 0 6px; color: var(--ink); fo
   font-weight: 500;
   cursor: pointer;
 }
+/* Keeps a 44px tap target around the smaller pill. */
+.pill::before { content: ''; position: absolute; inset: -5px 0; }
 .pill svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
-.filter-chip { display: inline-flex; align-items: center; gap: 6px; }
+.sheet .wrap-chips { gap: 10px 6px; }
+.filter-chip { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 11px; }
+/* Keeps a 44px tap target around the smaller chip. */
+.filter-chip::before { content: ''; position: absolute; inset: -5px 0; }
 .chip-count { font-size: 12px; font-weight: 500; }
 .dot.custom { background: conic-gradient(#b23a3a, #d4b13f, #4f7a55, #4a6fa5, #7a4fa0, #b23a3a); }
 
