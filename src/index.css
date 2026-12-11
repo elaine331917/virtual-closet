@@ -587,3 +587,37 @@ button.back { border: 0; background: none; padding: 0 6px; color: var(--ink); fo
 .deck-dots { display: flex; gap: 6px; }
 .deck-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--outline); opacity: 0.45; transition: width 200ms ease, opacity 200ms ease, background-color 200ms ease; }
 .deck-dot.on { width: 20px; border-radius: 4px; background: var(--accent); opacity: 1; }
+
+/* AI outfit picks */
+.card-loading {
+  position: relative;
+  z-index: 2;
+  height: 340px;
+  border-radius: 18px;
+  border: 1px solid var(--chip);
+  background-color: var(--surface);
+  background-image: radial-gradient(#e5cedc 1.2px, transparent 1.2px);
+  background-size: 16px 16px;
+  box-shadow: 0 8px 22px rgba(43, 50, 46, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-weight: 600;
+  animation: card-pulse 1.4s ease-in-out infinite alternate;
+}
+@keyframes card-pulse { to { opacity: 0.7; } }
+@media (prefers-reduced-motion: reduce) { .card-loading { animation: none; } }
+.ai-why { margin: 0; font-size: 15px; line-height: 1.5; }
+.ai-label {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent); /* white on deep mauve: 8:1 */
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  vertical-align: 1px;
+}
+.tally { text-align: center; line-height: 1.5; }

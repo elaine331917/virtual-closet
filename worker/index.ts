@@ -1,8 +1,9 @@
 /**
- * Serves the app's static files and one API route: POST /api/tag.
+ * Serves the app's static files and two API routes: POST /api/tag and POST /api/outfits.
  * The Gemini key and passcode are Worker secrets and never reach the browser.
  */
 import { COLOR_NAMES, CATEGORIES, OCCASIONS, WARMTH, validateTags } from '../src/tags';
+import { MAX_BODY_BYTES, MAX_PICKS, validatePayload, validatePicks, type PickPayload } from '../src/outfits/aiPicks';
 
 interface Env {
   ASSETS: { fetch(req: Request): Promise<Response> };
@@ -19,17 +20,25 @@ export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(req.url);
     if (pathname === '/api/tag') return tag(req, env);
+    if (pathname === '/api/outfits') return outfits(req, env);
     if (pathname.startsWith('/api/')) return json({ error: 'Not found' }, 404);
     return env.ASSETS.fetch(req);
   },
 };
 
-async function tag(req: Request, env: Env): Promise<Response> {
+/** The checks every AI route starts with. Returns an error response, or null to go on. */
+async function guard(req: Request, env: Env): Promise<Response | null> {
   if (req.method !== 'POST') return json({ error: 'Use POST' }, 405);
-  if (!env.GEMINI_API_KEY || !env.PASSCODE) return json({ error: 'AI tagging is not set up yet' }, 503);
+  if (!env.GEMINI_API_KEY || !env.PASSCODE) return json({ error: 'AI is not set up yet' }, 503);
   if (!(await sameText(req.headers.get('x-passcode') ?? '', env.PASSCODE))) {
     return json({ error: 'Wrong passcode' }, 401);
   }
+  return null;
+}
+
+async function tag(req: Request, env: Env): Promise<Response> {
+  const denied = await guard(req, env);
+  if (denied) return denied;
   if (req.headers.get('content-type') !== 'image/jpeg') return json({ error: 'Send a JPEG' }, 415);
   if (Number(req.headers.get('content-length') ?? 0) > MAX_BYTES) return json({ error: 'Photo is too large' }, 413);
 
@@ -37,7 +46,28 @@ async function tag(req: Request, env: Env): Promise<Response> {
   if (image.byteLength === 0 || image.byteLength > MAX_BYTES) return json({ error: 'Photo is too large' }, 413);
 
   try {
-    const raw = await askGemini(image, env);
+    const raw = await askGemini(env, {
+      parts: [{ inline_data: { mime_type: 'image/jpeg', data: base64(image) } }, { text: PROMPT }],
+      timeoutMs: 20_000,
+      generationConfig: {
+        temperature: 0.2,
+        maxOutputTokens: 300,
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: 'OBJECT',
+          properties: {
+            category: { type: 'STRING', enum: CATEGORIES },
+            name: { type: 'STRING' },
+            color: { type: 'STRING', enum: COLOR_NAMES },
+            hex: { type: 'STRING' },
+            warmth: { type: 'STRING', enum: WARMTH },
+            occasions: { type: 'ARRAY', items: { type: 'STRING', enum: OCCASIONS } },
+            rainSafe: { type: 'BOOLEAN' },
+          },
+          required: ['category', 'name', 'color', 'hex', 'warmth', 'occasions', 'rainSafe'],
+        },
+      },
+    });
     return json({ tags: validateTags(raw) });
   } catch (err) {
     console.error('tagging failed', err instanceof Error ? err.message : err);
@@ -60,44 +90,123 @@ const PROMPT = `You tag one photo of a clothing item for a personal closet app. 
 - occasions: 1 to 3 that fit.
 - rainSafe: true only for things made for rain, like a raincoat, rain boots or a waterproof shell.`;
 
-async function askGemini(image: ArrayBuffer, env: Env): Promise<unknown> {
+/**
+ * Reorders the rules' shortlist for style and taste. Gemini can only answer with candidate ids,
+ * and the reply is checked again, so it can never add an outfit the rules didn't allow.
+ */
+async function outfits(req: Request, env: Env): Promise<Response> {
+  const denied = await guard(req, env);
+  if (denied) return denied;
+  const type = (req.headers.get('content-type') ?? '').split(';')[0].trim();
+  if (type !== 'application/json') return json({ error: 'Send JSON' }, 415);
+  if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) return json({ error: 'Request is too large' }, 413);
+
+  const body = await req.arrayBuffer();
+  if (body.byteLength > MAX_BODY_BYTES) return json({ error: 'Request is too large' }, 413);
+  let raw: unknown;
+  try {
+    raw = JSON.parse(new TextDecoder().decode(body));
+  } catch {
+    return json({ error: 'Body is not JSON' }, 400);
+  }
+  const checked = validatePayload(raw);
+  if (!checked.ok) return json({ error: checked.error }, 400);
+  const payload = checked.value;
+  const ids = payload.candidates.map((c) => c.id);
+
+  try {
+    const reply = await askGemini(env, {
+      parts: [{ text: picksPrompt(payload) }],
+      timeoutMs: 8_000, // the deck is waiting on this
+      generationConfig: {
+        temperature: 0.4,
+        maxOutputTokens: 600,
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: 'OBJECT',
+          properties: {
+            picks: {
+              type: 'ARRAY',
+              maxItems: MAX_PICKS,
+              items: {
+                type: 'OBJECT',
+                properties: { id: { type: 'STRING', enum: ids }, why: { type: 'STRING' } },
+                required: ['id', 'why'],
+              },
+            },
+          },
+          required: ['picks'],
+        },
+      },
+    });
+    const picks = validatePicks(reply, ids);
+    if (!picks.length) throw new Error(`Gemini picked no valid outfit: ${JSON.stringify(reply).slice(0, 300)}`);
+    return json({ picks });
+  } catch (err) {
+    if (err instanceof GeminiError && err.status === 429) {
+      console.error('outfit picks: Gemini rate limit', err.message);
+      return json({ error: 'busy' }, 503);
+    }
+    console.error('outfit picks failed', err instanceof Error ? err.message : err);
+    return json({ error: 'AI outfit picks failed' }, 502);
+  }
+}
+
+/** The request as compact text. Short aliases instead of UUIDs keep it to a couple of thousand tokens. */
+function picksPrompt(p: PickPayload): string {
+  const r = p.request;
+  const items = p.items.map(
+    (i) => `${i.id} | ${i.name} | ${i.category} | ${i.color} | ${i.warmth} | ${i.occasions.join(',') || '-'} | ${i.rainSafe ? 'rain-safe' : '-'}`,
+  );
+  const cands = p.candidates.map((c) => `${c.id}: ${c.items.join(' ')}`);
+  const groups = (list: string[][]) => (list.length ? list.map((g) => g.join('+')).join('; ') : 'none yet');
+  return `You help one person pick outfits from their own closet.
+Request: occasion ${r.occasion}, weather ${r.weather}, color preference ${r.colorPref ?? 'none'}.
+
+Items (id | name | category | color | warmth | occasions | rain):
+${items.join('\n')}
+
+Candidates are valid outfits, listed best-first by rules (weather, occasion, color):
+${cands.join('\n')}
+
+The person's taste, latest first:
+Liked together: ${groups(p.taste.liked)}
+Disliked together: ${groups(p.taste.disliked)}
+
+Reorder the candidates for style and this person's taste. Pick up to ${MAX_PICKS}, best first, using only the candidate ids above.
+- Favor pieces and pairings they liked; avoid ones they disliked.
+- Don't repeat the rules' notes about weather, rain or the color preference.
+- why: one friendly sentence, 120 characters or fewer, naming the pieces. Never use the item ids in it.`;
+}
+
+class GeminiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+interface GeminiCall {
+  parts: unknown[];
+  generationConfig: Record<string, unknown>;
+  timeoutMs: number;
+}
+
+async function askGemini(env: Env, call: GeminiCall): Promise<unknown> {
   const model = env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   const base = env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com';
   const res = await fetch(`${base}/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY! },
-    signal: AbortSignal.timeout(20_000),
-    body: JSON.stringify({
-      contents: [
-        {
-          role: 'user',
-          parts: [{ inline_data: { mime_type: 'image/jpeg', data: base64(image) } }, { text: PROMPT }],
-        },
-      ],
-      generationConfig: {
-        temperature: 0.2,
-        maxOutputTokens: 300,
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: 'OBJECT',
-          properties: {
-            category: { type: 'STRING', enum: CATEGORIES },
-            name: { type: 'STRING' },
-            color: { type: 'STRING', enum: COLOR_NAMES },
-            hex: { type: 'STRING' },
-            warmth: { type: 'STRING', enum: WARMTH },
-            occasions: { type: 'ARRAY', items: { type: 'STRING', enum: OCCASIONS } },
-            rainSafe: { type: 'BOOLEAN' },
-          },
-          required: ['category', 'name', 'color', 'hex', 'warmth', 'occasions', 'rainSafe'],
-        },
-      },
-    }),
+    signal: AbortSignal.timeout(call.timeoutMs),
+    body: JSON.stringify({ contents: [{ role: 'user', parts: call.parts }], generationConfig: call.generationConfig }),
   });
   if (!res.ok) {
     // Google's error message says what was wrong with the request (model name, schema, quota). It never contains the key.
     const detail = await res.text().catch(() => '');
-    throw new Error(`Gemini returned ${res.status}: ${detail.slice(0, 500)}`);
+    throw new GeminiError(res.status, `Gemini returned ${res.status}: ${detail.slice(0, 500)}`);
   }
   const body = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
   const text = body.candidates?.[0]?.content?.parts?.find((p) => p.text)?.text;

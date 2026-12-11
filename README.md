@@ -5,6 +5,7 @@ An installable web app (PWA) for your clothes. Done so far: the app shell and th
 - React + TypeScript + Vite, `vite-plugin-pwa` (offline + installable), Dexie (photos stored on the device in IndexedDB).
 - Photos are resized to 1600 px on the phone and re-encoded as JPEG, which strips EXIF/location data.
 - AI tagging: the app sends a 768 px copy to the Worker (`worker/index.ts`), which checks a passcode and asks Gemini Flash-Lite for tags. The Gemini key stays on the Worker. Without AI (offline, no passcode, or an error) you fill in the tags yourself, with the color sampled from the middle of the photo.
+- AI outfit picks (experiment): the outfit rules make a shortlist of 12 valid outfits, and the Worker's `/api/outfits` asks Gemini to reorder it for style and your 👍/👎 history. Gemini can only choose among the rules' outfits. Without AI the deck is the rules' own top 3. A tally under the New outfit form compares AI cards with rule cards.
 
 ## Run locally
 

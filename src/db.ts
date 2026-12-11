@@ -46,7 +46,13 @@ export interface Feedback {
   occasion: Occasion;
   weather: Weather;
   date: number;
+  /** Which picked the card (the Gemini experiment). Missing on votes from before it. */
+  pickedBy?: PickedBy;
+  /** The card's place in the rules' shortlist, 1 = the rules' own first choice. */
+  ruleRank?: number;
 }
+
+export type PickedBy = 'ai' | 'rules';
 
 /** Two items that should never be suggested together. Stored with a < b. */
 export interface NeverPair {
@@ -62,6 +68,9 @@ export interface Outfit {
   occasion: Occasion;
   weather: Weather;
   colorPref?: string;
+  /** Not indexed, so no new Dexie version: see Feedback. */
+  pickedBy?: PickedBy;
+  ruleRank?: number;
 }
 
 export const db = new Dexie('virtual-closet') as Dexie & {

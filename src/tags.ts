@@ -2,12 +2,13 @@
  * Tag vocabulary and validation, shared by the app and the Worker (worker/index.ts).
  * Keep this file free of browser-only and Worker-only APIs.
  */
-import type { Category, Item, Occasion, Slot, Warmth } from './db';
+import type { Category, Item, Occasion, Slot, Warmth, Weather } from './db';
 import { presetColors } from './templates';
 
 export const CATEGORIES: Category[] = ['tops', 'bottoms', 'dresses', 'shoes', 'jackets', 'accessories'];
 export const WARMTH: Warmth[] = ['light', 'medium', 'heavy'];
 export const OCCASIONS: Occasion[] = ['casual', 'work', 'formal', 'sport'];
+export const WEATHERS: Weather[] = ['hot', 'mild', 'cold', 'rain'];
 export const COLOR_NAMES = presetColors.map((c) => c.name);
 
 export const slotFor: Record<Category, Slot> = {
