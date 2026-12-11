@@ -197,17 +197,20 @@ function Suggestion({ req, onBack }: { req: Request; onBack: () => void }) {
   const items = useLiveQuery(() => db.items.toArray(), []);
   const feedback = useLiveQuery(() => db.feedback.toArray(), []);
   const neverPair = useLiveQuery(() => db.neverPair.toArray(), []);
-  const savedRecent = useLiveQuery(() => db.outfits.where('savedAt').above(Date.now() - 14 * DAY).toArray(), []);
+  const savedAll = useLiveQuery(() => db.outfits.toArray(), []);
 
+  /** The dealt deck: the top outfits for this request. Swiping loops through it. */
   const [result, setResult] = useState<Result | null>(null);
-  const [vote, setVote] = useState<1 | -1 | null>(null);
-  const [savedId, setSavedId] = useState<string | null>(null);
+  const [index, setIndex] = useState(0);
+  /** Bumps each time a new deck is dealt, so every card change replays the reveal. */
+  const [round, setRound] = useState(0);
+  /** Per card in this deck: liked, and the saved outfit's id. */
+  const [liked, setLiked] = useState<Set<number>>(new Set());
+  const [savedIds, setSavedIds] = useState<Record<number, string>>({});
   const [pairing, setPairing] = useState<string[] | null>(null);
   const [status, setStatus] = useState('');
-  const session = useRef<string[][]>([]);
   const deck = useRef<DeckHandle>(null);
-  const pending = useRef<Extra>({});
-  const [dealt, setDealt] = useState(0);
+  const pending = useRef<(() => void) | null>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
   const picking = pairing !== null;
   // The picker opens below the collage: bring it into view once.
@@ -215,34 +218,36 @@ function Suggestion({ req, onBack }: { req: Request; onBack: () => void }) {
     if (picking) pickerRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, [picking]);
 
-  const next = useCallback(
+  /** Deal a fresh deck. Saved outfits are left out; `extra` adds a vote or rule not yet in the live queries. */
+  const deal = useCallback(
     (extra: Extra = {}) => {
-      if (!items || !feedback || !neverPair || !savedRecent) return;
+      if (!items || !feedback || !neverPair || !savedAll) return;
       const r = suggest(items, req, {
         feedback: extra.feedback ? [...feedback, extra.feedback] : feedback,
         neverPair: extra.never ? [...neverPair, extra.never] : neverPair,
-        recent: [...session.current, ...savedRecent.map((o) => o.itemIds)],
+        recent: savedAll.filter((o) => o.savedAt > Date.now() - 14 * DAY).map((o) => o.itemIds),
+        saved: savedAll.map((o) => o.itemIds),
       });
-      if (r.ok) session.current = [...session.current.slice(-9), r.suggestion.itemIds];
       setResult(r);
-      setDealt((d) => d + 1);
-      setVote(null);
-      setSavedId(null);
+      setIndex(0);
+      setRound((n) => n + 1);
+      setLiked(new Set());
+      setSavedIds({});
       setPairing(null);
     },
-    [items, feedback, neverPair, savedRecent, req],
+    [items, feedback, neverPair, savedAll, req],
   );
 
-  // First suggestion once the closet has loaded.
-  const ready = !!(items && feedback && neverPair && savedRecent);
+  // First deck once the closet has loaded.
+  const ready = !!(items && feedback && neverPair && savedAll);
   useEffect(() => {
-    if (ready && !result) next();
-  }, [ready, result, next]);
+    if (ready && !result) deal();
+  }, [ready, result, deal]);
 
   const header = (
     <header className="screen-head">
       <Back label="New outfit" onClick={onBack} />
-      <h1>Your outfit</h1>
+      <h1>Your outfits</h1>
       <span className="muted">{summary(req)}</span>
     </header>
   );
@@ -261,43 +266,50 @@ function Suggestion({ req, onBack }: { req: Request; onBack: () => void }) {
       </>
     );
 
-  const s = result.suggestion;
+  const cards = result.deck;
+  const s = cards[index];
+  const savedId = savedIds[index] ?? null;
 
-  /** Throw the card off the deck, then deal the next suggestion. */
-  function throwAway(dir: 1 | -1, extra: Extra = {}) {
-    pending.current = extra;
+  const nextCard = () => setIndex((i) => (i + 1) % cards.length);
+  /** Throw the top card off, then run `then` (by default: the next card, looping back to the first). */
+  function throwAway(dir: 1 | -1, then: () => void = nextCard) {
+    pending.current = then;
+    setPairing(null);
     if (deck.current) deck.current.throwCard(dir);
-    else next(extra);
+    else onThrown();
   }
+  /** A card left the deck: by a button (which queued what comes next) or by a swipe (the next card). */
   function onThrown() {
-    const extra = pending.current;
-    pending.current = {};
-    next(extra);
+    const then = pending.current ?? nextCard;
+    pending.current = null;
+    setPairing(null);
+    then();
   }
   const outfitItems = [...s.main, ...s.side];
 
   async function rate(v: 1 | -1) {
     await db.feedback.add({ itemIds: s.itemIds, vote: v, occasion: req.occasion, weather: req.weather, date: Date.now() } as Feedback);
     if (v === 1) {
-      setVote(1);
+      setLiked((l) => new Set(l).add(index));
       setStatus('Thanks. Outfits like this will come up more.');
     } else {
-      setStatus('Got it. Here’s a different one.');
-      throwAway(-1, { feedback: { itemIds: s.itemIds, vote: -1 } });
+      // Re-rank with the dislike, so a better outfit can take its place.
+      setStatus('Got it. Here are new picks.');
+      throwAway(-1, () => deal({ feedback: { itemIds: s.itemIds, vote: -1 } }));
     }
   }
 
   async function toggleSave() {
     if (savedId) {
       await db.outfits.delete(savedId);
-      setSavedId(null);
+      setSavedIds(({ [index]: _, ...rest }) => rest);
       setStatus('Removed from saved outfits.');
     } else {
       const id = crypto.randomUUID();
       const now = Date.now();
       const outfit: Outfit = { id, updatedAt: now, savedAt: now, itemIds: s.itemIds, occasion: req.occasion, weather: req.weather, colorPref: req.colorPref };
       await db.outfits.add(outfit);
-      setSavedId(id);
+      setSavedIds((m) => ({ ...m, [index]: id }));
       setStatus('Saved to Outfits.');
     }
   }
@@ -307,18 +319,27 @@ function Suggestion({ req, onBack }: { req: Request; onBack: () => void }) {
     await db.neverPair.put(pair);
     const names = ids.map((id) => outfitItems.find((i) => i.id === id)!.name);
     setStatus(`${names[0]} and ${names[1]} won’t be suggested together again.`);
-    throwAway(1, { never: pair });
+    throwAway(1, () => deal({ never: pair }));
   }
 
   return (
     <>
       {header}
-      <Deck ref={deck} cardKey={dealt} onThrown={onThrown}>
+      <Deck ref={deck} cardKey={`${round}-${index}`} onThrown={onThrown} backs={Math.min(2, cards.length - 1)}>
         <Collage items={outfitItems} />
       </Deck>
-      <p className="muted small swipe-hint" aria-hidden="true">
-        Swipe the card for another outfit
-      </p>
+      <div className="deck-count">
+        {cards.length > 1 && (
+          <span className="deck-dots" aria-hidden="true">
+            {cards.map((_, i) => (
+              <span key={i} className={i === index ? 'deck-dot on' : 'deck-dot'} />
+            ))}
+          </span>
+        )}
+        <span className="muted small">
+          {cards.length > 1 ? `Outfit ${index + 1} of ${cards.length} · swipe for the next` : 'The only outfit for these choices'}
+        </span>
+      </div>
       {s.notes.length > 0 && <p className="why">{s.notes.join(' ')}</p>}
 
       {pairing ? (
@@ -355,7 +376,7 @@ function Suggestion({ req, onBack }: { req: Request; onBack: () => void }) {
         </div>
       ) : (
         <div className="actions">
-          <button className="icon-button" aria-label="Like this outfit" aria-pressed={vote === 1} onClick={() => rate(1)} disabled={vote === 1}>
+          <button className="icon-button" aria-label="Like this outfit" aria-pressed={liked.has(index)} onClick={() => rate(1)} disabled={liked.has(index)}>
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H4V10zM7 10l4-7a2 2 0 0 1 3 2l-1 4h6a2 2 0 0 1 2 2.3l-1.4 7A2 2 0 0 1 17.6 21H7" /></svg>
           </button>
           <button className="icon-button" aria-label="Dislike this outfit and show another" onClick={() => rate(-1)}>
@@ -364,9 +385,9 @@ function Suggestion({ req, onBack }: { req: Request; onBack: () => void }) {
           <button className="icon-button" aria-label="Never pair two of these items" onClick={() => setPairing([])}>
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17H7A5 5 0 0 1 7 7M15 7h2a5 5 0 0 1 4 8M8 12h3M3 3l18 18" /></svg>
           </button>
-          <button className="button primary grow" onClick={() => throwAway(1)}>
-            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" className="stroke-icon"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" /></svg>
-            Shuffle
+          <button className="button primary grow" aria-label="Next outfit" onClick={() => throwAway(1)} disabled={cards.length < 2}>
+            Next
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" className="stroke-icon"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
           </button>
         </div>
       )}

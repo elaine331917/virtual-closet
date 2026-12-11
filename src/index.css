@@ -571,7 +571,6 @@ button.back { border: 0; background: none; padding: 0 6px; color: var(--ink); fo
   100% { transform: none; }
 }
 @keyframes card-shine { to { transform: translateX(120%); } }
-.swipe-hint { margin: -8px 0 0; text-align: center; }
 
 @media (prefers-reduced-motion: reduce) {
   .screen { animation: screen-fade 160ms ease both; }
@@ -581,3 +580,9 @@ button.back { border: 0; background: none; padding: 0 6px; color: var(--ink); fo
   .card-face::after { display: none; }
   .button:active, .chip:active, .icon-button:active, .shape-tile:active, .draft:active, .outfit-card:active, .tile-link:active .tile, .swatch:active { transform: none; }
 }
+
+/* Which card of the deck is showing */
+.deck-count { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: -6px; }
+.deck-dots { display: flex; gap: 6px; }
+.deck-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--outline); opacity: 0.45; transition: width 200ms ease, opacity 200ms ease, background-color 200ms ease; }
+.deck-dot.on { width: 20px; border-radius: 4px; background: var(--accent); opacity: 1; }

@@ -15,16 +15,19 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
 
 /**
  * A stack of face-down cards with the current suggestion on top.
- * Swipe the top card either way to throw it; the next one flips face up, like opening a card pack.
+ * Swipe the top card either way to throw it to the back; the next one flips face up, like opening a card pack.
  * Change `cardKey` to deal a new card.
  */
 export default function Deck({
   cardKey,
   onThrown,
+  backs = 2,
   children,
   ref,
 }: {
   cardKey: string | number;
+  /** How many cards to show waiting under the top one (0–2). */
+  backs?: number;
   onThrown: (dir: 1 | -1) => void;
   children: ReactNode;
   ref?: Ref<DeckHandle>;
@@ -97,8 +100,8 @@ export default function Deck({
 
   return (
     <div className="deck">
-      <div className="card-back back-2" aria-hidden="true" />
-      <div className="card-back back-1" aria-hidden="true" />
+      {backs >= 2 && <div className="card-back back-2" aria-hidden="true" />}
+      {backs >= 1 && <div className="card-back back-1" aria-hidden="true" />}
       <div
         key={cardKey}
         className="card-top"

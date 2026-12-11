@@ -1,5 +1,5 @@
 /**
- * Outfit suggestions from plain rules plus weighted randomness. No AI.
+ * Outfit suggestions from plain rules: score every outfit and deal the best few as a deck. No AI.
  * Pure functions: everything comes in as arguments, so tests can use a seeded random number generator.
  */
 import type { Item, Occasion, Warmth, Weather } from '../db';
@@ -14,8 +14,10 @@ export interface Request {
 export interface History {
   feedback: { itemIds: string[]; vote: 1 | -1 }[];
   neverPair: { a: string; b: string }[];
-  /** Outfits suggested or saved recently, to avoid repeats. */
+  /** Outfits suggested or saved recently. Sharing pieces with these scores lower. */
   recent: string[][];
+  /** Saved outfits. Never suggested again. */
+  saved?: string[][];
 }
 
 export interface Suggestion {
@@ -29,7 +31,8 @@ export interface Suggestion {
   relaxedOccasion: boolean;
 }
 
-export type Result = { ok: true; suggestion: Suggestion } | { ok: false; message: string };
+/** The deck: the highest-scoring outfits, best first. */
+export type Result = { ok: true; deck: Suggestion[] } | { ok: false; message: string };
 
 export type Rng = () => number;
 
@@ -47,7 +50,8 @@ export function seededRng(seed: number): Rng {
 
 const NEUTRALS = new Set(['Black', 'White', 'Grey', 'Beige', 'Brown']);
 const MAX_CANDIDATES = 600;
-const TOP_K = 8;
+/** How many outfits a deck holds. */
+export const DECK_SIZE = 3;
 
 /** How well an item's warmth suits the weather, 0 (wrong) to 1 (right). */
 const FIT: Record<Weather, Record<Warmth, number>> = {
@@ -72,7 +76,12 @@ function weatherFilter(list: Item[], weather: Weather): Item[] {
   return ok.length ? ok : list;
 }
 
-export function suggest(items: Item[], req: Request, history: History, rng: Rng = Math.random): Result {
+/**
+ * The top outfits for a request, best first, as a deck of up to `size` cards.
+ * Saved outfits are left out, and no two cards have the same clothes.
+ * Randomness only breaks exact score ties, picks accessories and samples very large closets.
+ */
+export function suggest(items: Item[], req: Request, history: History, rng: Rng = Math.random, size = DECK_SIZE): Result {
   const all = pools(items);
   const missing = missingPieces(all);
   if (missing) return { ok: false, message: missing };
@@ -118,25 +127,53 @@ export function suggest(items: Item[], req: Request, history: History, rng: Rng 
     return { ok: false, message: 'Every outfit includes a “never pair” combination. Add more clothes or remove a rule.' };
   }
 
-  const scored = candidates.map((c) => ({ c, s: score(c, req, history) })).sort((x, y) => y.s - x.s);
-  const top = scored.slice(0, TOP_K);
-  const min = top[top.length - 1].s;
-  const chosen = weightedPick(top, (t) => t.s - min + 0.5, rng).c;
+  // Saved outfits never come back. Accessories don't make an outfit new.
+  const key = coreKey(items);
+  const saved = new Set((history.saved ?? []).map(key));
+  const unsaved = candidates.filter((c) => !saved.has(key(c.map((i) => i.id))));
+  if (!unsaved.length) {
+    return {
+      ok: false,
+      message: 'You’ve saved every outfit your closet makes for these choices. Add more clothes or change the weather or occasion.',
+    };
+  }
 
-  const accessories = pickAccessories(pool.accessory.length ? pool.accessory : all.accessory, chosen, banned, rng);
-  const outfit = [...chosen, ...accessories];
-  const { main, side } = arrange(outfit);
+  // Highest scores first; a random tiebreak keeps equal outfits from always coming in the same order.
+  const ranked = unsaved
+    .map((c) => ({ c, s: score(c, req, history), tie: rng() }))
+    .sort((x, y) => y.s - x.s || x.tie - y.tie);
+  const picked: Item[][] = [];
+  const keys = new Set<string>();
+  for (const { c } of ranked) {
+    const k = key(c.map((i) => i.id));
+    if (keys.has(k)) continue; // a sampled closet can draw the same outfit twice
+    keys.add(k);
+    picked.push(c);
+    if (picked.length === size) break;
+  }
 
-  return {
-    ok: true,
-    suggestion: {
+  const accessoryPool = pool.accessory.length ? pool.accessory : all.accessory;
+  const deck = picked.map((chosen) => {
+    const outfit = [...chosen, ...pickAccessories(accessoryPool, chosen, banned, rng)];
+    const { main, side } = arrange(outfit);
+    return {
       itemIds: [...main, ...side].map((i) => i.id),
       main,
       side,
       notes: notes(outfit, req, relaxed, all),
       relaxedOccasion: relaxed,
-    },
-  };
+    };
+  });
+  return { ok: true, deck };
+}
+
+/**
+ * An outfit's identity for repeat checks: its clothes, sorted, without accessories.
+ * The same clothes with different jewelry count as the same outfit.
+ */
+export function coreKey(items: Item[]) {
+  const accessory = new Set(items.filter((i) => i.slot === 'accessory').map((i) => i.id));
+  return (ids: string[]) => ids.filter((id) => !accessory.has(id)).sort().join('|');
 }
 
 /** What the closet still needs before any outfit is possible, or null. */
@@ -214,7 +251,7 @@ function notes(outfit: Item[], req: Request, relaxed: boolean, all: Pool): strin
       n.length
         ? `Includes your ${color} pick: ${n.map((i) => i.name).join(', ')}.`
         : inCloset
-          ? `No ${color} in this one. Shuffle for more.`
+          ? `No ${color} in this one. Swipe for the next.`
           : `Nothing ${color} in your closet yet.`,
     );
   }
@@ -223,16 +260,6 @@ function notes(outfit: Item[], req: Request, relaxed: boolean, all: Pool): strin
 
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 const pick = <T,>(list: T[], rng: Rng): T => list[Math.floor(rng() * list.length)];
-
-function weightedPick<T>(list: T[], weight: (t: T) => number, rng: Rng): T {
-  const total = list.reduce((s, t) => s + weight(t), 0);
-  let r = rng() * total;
-  for (const t of list) {
-    r -= weight(t);
-    if (r <= 0) return t;
-  }
-  return list[list.length - 1];
-}
 
 /** Collage layout for any set of items: clothes in the middle, jacket, accessories and shoes on the side. */
 export function arrange(items: Item[]): { main: Item[]; side: Item[] } {
