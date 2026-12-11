@@ -1,15 +1,49 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, type Category, type Item } from '../db';
+import {
+  applyFilters,
+  emptyFilters,
+  FILTER_KINDS,
+  loadFilters,
+  optionLabel,
+  saveFilters,
+  selectedCount,
+  toggle,
+  type ClosetFilters,
+} from '../closetFilter';
+import { db, type Item } from '../db';
 import { href, itemHref } from '../router';
 import { categories } from '../templates';
 import ShapeIcon from '../templates/ShapeIcon';
+import FilterSheet from './FilterSheet';
 
 export default function Closet() {
-  const [filter, setFilter] = useState<Category | 'all'>('all');
+  const [filters, setFiltersState] = useState<ClosetFilters>(loadFilters);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const filterButton = useRef<HTMLButtonElement>(null);
+  const pillList = useRef<HTMLUListElement>(null);
   const items = useLiveQuery(() => db.items.orderBy('createdAt').reverse().toArray(), []);
-  const shown = filter === 'all' ? items : items?.filter((i) => i.category === filter);
+  const shown = useMemo(() => (items ? applyFilters(items, filters) : undefined), [items, filters]);
   const count = (k: number) => (k === 1 ? '1 item' : `${k} items`);
+  const picked = selectedCount(filters);
+
+  const setFilters = (f: ClosetFilters) => {
+    setFiltersState(f);
+    saveFilters(f);
+  };
+  // The category chips show their own state, so the pills list only the other kinds.
+  const pills = FILTER_KINDS.filter((k) => k !== 'category').flatMap((kind) =>
+    filters[kind].map((value) => ({ kind, value, label: optionLabel(kind, value) })),
+  );
+  // Removing a pill takes its button away, so move focus to the next pill or the Filters button.
+  const removePill = (index: number) => {
+    const p = pills[index];
+    setFilters(toggle(filters, p.kind, p.value));
+    requestAnimationFrame(() => {
+      const left = pillList.current?.querySelectorAll<HTMLButtonElement>('.pill');
+      (left?.[Math.min(index, left.length - 1)] ?? filterButton.current)?.focus();
+    });
+  };
 
   return (
     <>
@@ -28,16 +62,88 @@ export default function Closet() {
 
       {items && items.length > 0 && (
         <>
-          <div className="chips" role="group" aria-label="Show category">
-            {[{ id: 'all' as const, label: 'All' }, ...categories].map((c) => (
-              <button key={c.id} className="chip" aria-pressed={filter === c.id} onClick={() => setFilter(c.id)}>
+          <div className="chips" role="group" aria-label="Show categories">
+            <button
+              className="chip"
+              aria-pressed={filters.category.length === 0}
+              onClick={() => setFilters({ ...filters, category: [] })}
+            >
+              All
+            </button>
+            {categories.map((c) => (
+              <button
+                key={c.id}
+                className="chip"
+                aria-pressed={filters.category.includes(c.id)}
+                onClick={() => setFilters(toggle(filters, 'category', c.id))}
+              >
                 {c.label}
               </button>
             ))}
           </div>
-          <p className="muted" aria-live="polite">
-            {count(shown!.length)}
-          </p>
+
+          <div className="filter-bar">
+            <button
+              ref={filterButton}
+              type="button"
+              className="button secondary filter-button"
+              aria-haspopup="dialog"
+              onClick={() => setSheetOpen(true)}
+            >
+              <svg className="stroke-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 6h16M7 12h10M10 18h4" />
+              </svg>
+              Filters
+              {picked > 0 && (
+                <span className="badge">
+                  <span className="sr-only">, </span>
+                  {picked}
+                  <span className="sr-only"> selected</span>
+                </span>
+              )}
+            </button>
+            <p className="muted" aria-live="polite">
+              {count(shown!.length)}
+            </p>
+          </div>
+
+          {pills.length > 0 && (
+            <ul ref={pillList} className="pills" aria-label="Active filters">
+              {pills.map((p, i) => (
+                <li key={`${p.kind}:${p.value}`}>
+                  <button
+                    type="button"
+                    className="pill"
+                    aria-label={`Remove ${p.label} filter`}
+                    onClick={() => removePill(i)}
+                  >
+                    {p.label}
+                    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M6 6l12 12M18 6L6 18" />
+                    </svg>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {shown!.length === 0 && (
+            <div className="empty">
+              <p>No items match these filters.</p>
+              <button type="button" className="button secondary" onClick={() => setFilters(emptyFilters())}>
+                Clear filters
+              </button>
+            </div>
+          )}
+
+          <FilterSheet
+            open={sheetOpen}
+            items={items}
+            filters={filters}
+            shownCount={shown!.length}
+            onChange={setFilters}
+            onClose={() => setSheetOpen(false)}
+          />
         </>
       )}
 

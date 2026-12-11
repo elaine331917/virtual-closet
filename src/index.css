@@ -621,3 +621,70 @@ button.back { border: 0; background: none; padding: 0 6px; color: var(--ink); fo
   vertical-align: 1px;
 }
 .tally { text-align: center; line-height: 1.5; }
+
+/* Closet filters */
+.filter-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.filter-button { min-height: 44px; padding: 0 16px; font-size: 15px; gap: 8px; }
+.badge {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.pills { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.pill {
+  min-height: 44px;
+  padding: 0 12px 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  border: 1px solid var(--outline);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.pill svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.filter-chip { display: inline-flex; align-items: center; gap: 6px; }
+.chip-count { font-size: 12px; font-weight: 500; }
+.dot.custom { background: conic-gradient(#b23a3a, #d4b13f, #4f7a55, #4a6fa5, #7a4fa0, #b23a3a); }
+
+dialog.sheet {
+  width: 100%;
+  max-width: 640px;
+  max-height: 85dvh;
+  margin: auto auto 0;
+  padding: 0;
+  border: 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--surface);
+  color: var(--ink);
+}
+dialog.sheet[open] { display: flex; animation: sheet-up 220ms ease-out; }
+dialog.sheet::backdrop { background: rgb(43 50 46 / 0.45); }
+.sheet-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 24px calc(env(safe-area-inset-bottom) + 16px);
+}
+.sheet-head { display: flex; align-items: center; justify-content: space-between; }
+.sheet-head h2 { margin: 0; font-size: 22px; font-weight: 700; }
+.sheet-head .icon-button { width: 44px; height: 44px; border: 0; background: var(--chip); }
+.sheet-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; padding: 6px 0 4px; }
+.sheet-foot { padding-top: 8px; border-top: 1px solid var(--chip); }
+.sheet-foot .button { flex: 1; min-height: 52px; }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { dialog.sheet[open] { animation: none; } }

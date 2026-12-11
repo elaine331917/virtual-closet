@@ -5,7 +5,7 @@ The wireframes are on a Claude Design canvas: [Virtual Closet wireframes](https:
 ## Screens
 
 1. **Welcome and install:** "Add to Home Screen" steps before the first save, then "Try the demo closet" or "Start my own closet". Shown only in Safari.
-2. **Closet:** 3-column grid, category chips, and a Filters sheet for color, warmth and occasion (filters come after the MVP).
+2. **Closet:** 3-column grid, category chips (pick several), and a Filters sheet with every kind of tag: category, color, warmth, occasion and rain. Only tags some item has are listed, with counts. Tags of one kind combine with OR, different kinds with AND (Blue or Red, and Work). Filters stay while you open an item and come back.
 3. **Add items:** Templates (pick several shapes and one color, see what will be saved, add them all) or Photo (square crop guide).
 4. **Item detail and edit:** name, category, color, warmth, occasions, rain-safe. Fields you change are marked and never overwritten by AI.
 5. **Outfits:** "Create new outfit" at the top, then saved outfits.
