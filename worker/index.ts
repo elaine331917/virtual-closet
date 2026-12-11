@@ -86,6 +86,7 @@ const PROMPT = `You tag one photo of a clothing item for a personal closet app. 
   - dresses: dresses, jumpsuits, rompers, overalls (one piece that covers top and bottom)
   - shoes: sneakers, boots, sandals, heels, flats, loafers, slippers
   - jackets: jackets, coats, blazers, cardigans, vests, raincoats, puffers (worn over a top)
+  - hosiery: socks, tights, stockings, pantyhose, leg warmers (worn with an outfit, never as the bottoms)
   - accessories: bags, glasses, sunglasses, jewelry, hats, scarves, belts, watches, gloves
 - name: 1 to 3 words for the item type, like "Hoodie", "Midi skirt" or "Ankle boots". Never include a color or brand.
 - color: the closest of the listed colors to the item's main color.

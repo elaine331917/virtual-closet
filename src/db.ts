@@ -10,9 +10,9 @@ export interface Photo {
   createdAt: number;
 }
 
-export type Category = 'tops' | 'bottoms' | 'dresses' | 'shoes' | 'jackets' | 'accessories';
+export type Category = 'tops' | 'bottoms' | 'dresses' | 'shoes' | 'jackets' | 'hosiery' | 'accessories';
 /** Where an item goes in an outfit (used by the Milestone 4 rules). */
-export type Slot = 'top' | 'bottom' | 'onepiece' | 'shoes' | 'outer' | 'accessory';
+export type Slot = 'top' | 'bottom' | 'onepiece' | 'shoes' | 'outer' | 'hosiery' | 'accessory';
 export type Warmth = 'light' | 'medium' | 'heavy';
 export type Occasion = 'casual' | 'work' | 'formal' | 'sport';
 

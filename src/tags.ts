@@ -5,7 +5,7 @@
 import type { Category, Item, Occasion, Slot, Warmth, Weather } from './db';
 import { presetColors } from './templates';
 
-export const CATEGORIES: Category[] = ['tops', 'bottoms', 'dresses', 'shoes', 'jackets', 'accessories'];
+export const CATEGORIES: Category[] = ['tops', 'bottoms', 'dresses', 'shoes', 'jackets', 'hosiery', 'accessories'];
 export const WARMTH: Warmth[] = ['light', 'medium', 'heavy'];
 export const OCCASIONS: Occasion[] = ['casual', 'work', 'formal', 'sport'];
 export const WEATHERS: Weather[] = ['hot', 'mild', 'cold', 'rain'];
@@ -17,6 +17,7 @@ export const slotFor: Record<Category, Slot> = {
   dresses: 'onepiece',
   shoes: 'shoes',
   jackets: 'outer',
+  hosiery: 'hosiery',
   accessories: 'accessory',
 };
 
@@ -60,6 +61,7 @@ const defaultName: Record<Category, string> = {
   dresses: 'Dress',
   shoes: 'Shoes',
   jackets: 'Jacket',
+  hosiery: 'Hosiery',
   accessories: 'Accessory',
 };
 

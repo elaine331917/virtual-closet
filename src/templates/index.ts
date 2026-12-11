@@ -63,5 +63,6 @@ export const categories: { id: Category; label: string }[] = [
   { id: 'dresses', label: 'Dresses' },
   { id: 'shoes', label: 'Shoes' },
   { id: 'jackets', label: 'Jackets' },
+  { id: 'hosiery', label: 'Hosiery' },
   { id: 'accessories', label: 'Accessories' },
 ];
