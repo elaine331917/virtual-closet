@@ -43,7 +43,7 @@ interface Draft {
 }
 
 /**
- * Bulk add. Each tap on a shape adds one item (tap Tee twice for two tees) and selects it.
+ * Bulk add. Each tap on a category adds one item (tap Tee twice for two tees) and selects it.
  * The color you pick applies only to the selected item, and new items start in the last color used.
  */
 function TemplateAdd() {
@@ -116,7 +116,7 @@ function TemplateAdd() {
   return (
     <div className="stack">
       <section className="field">
-        <h2 className="step">1. Tap a shape to add it</h2>
+        <h2 className="step">1. Tap a category to add it</h2>
         <p className="muted small">Tap twice for two of the same.</p>
         <div className="shape-grid">
           {shapes.map((s) => {
@@ -151,7 +151,7 @@ function TemplateAdd() {
       <section className="field">
         <h2 className="step">{n === 0 ? '3. Check what you’re adding' : `3. Adding ${count(n)}`}</h2>
         {n === 0 ? (
-          <p className="preview-empty">Tap a shape to start</p>
+          <p className="preview-empty">Tap a category to start</p>
         ) : (
           <>
             <p className="muted small">Tap an item to change its color.</p>

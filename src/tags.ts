@@ -2,7 +2,7 @@
  * Tag vocabulary and validation, shared by the app and the Worker (worker/index.ts).
  * Keep this file free of browser-only and Worker-only APIs.
  */
-import type { Category, Occasion, Slot, Warmth } from './db';
+import type { Category, Item, Occasion, Slot, Warmth } from './db';
 import { presetColors } from './templates';
 
 export const CATEGORIES: Category[] = ['tops', 'bottoms', 'dresses', 'shoes', 'jackets', 'accessories'];
@@ -74,5 +74,40 @@ export function validateTags(raw: unknown): Tags {
     warmth: WARMTH.includes(r.warmth as Warmth) ? (r.warmth as Warmth) : 'medium',
     occasions: occasions.length ? occasions : ['casual'],
     rainSafe: r.rainSafe === true,
+  };
+}
+
+const TAG_FIELDS = ['name', 'category', 'colorName', 'warmth', 'occasions', 'rainSafe'] as const;
+
+/** Tag fields that differ between two versions (for Item.editedFields). */
+export function changedFields(before: Tags, after: Tags): string[] {
+  return TAG_FIELDS.filter((k) => JSON.stringify(before[k]) !== JSON.stringify(after[k]));
+}
+
+/** The item fields a tag form controls. Needs a category (the form won't save without one). */
+export function tagsToItemFields(t: Tags) {
+  const category = t.category!;
+  return {
+    name: t.name || defaultName[category],
+    category,
+    slot: slotFor[category],
+    color: t.hex,
+    colorName: t.colorName,
+    warmth: t.warmth,
+    occasions: [...t.occasions],
+    rainSafe: t.rainSafe,
+  };
+}
+
+/** A saved item as form values. Untagged photos start with an empty name and Grey. */
+export function itemToTags(item: Item): Tags {
+  return {
+    name: item.category ? item.name : '',
+    category: item.category,
+    colorName: item.colorName ?? 'Grey',
+    hex: item.color ?? '#9a9d9f',
+    warmth: item.warmth ?? 'medium',
+    occasions: [...item.occasions],
+    rainSafe: item.rainSafe,
   };
 }

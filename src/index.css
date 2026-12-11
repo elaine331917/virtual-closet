@@ -121,7 +121,9 @@ h1 { font-size: 30px; font-weight: 700; margin: 0; }
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 14px 12px;
 }
-.grid li { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.grid li { min-width: 0; }
+.tile-link { display: flex; flex-direction: column; gap: 6px; color: var(--ink); text-decoration: none; border-radius: 14px; }
+.tile-link:active .tile { border-color: var(--outline); }
 .tile {
   position: relative;
   aspect-ratio: 1;
@@ -320,31 +322,6 @@ h1 { font-size: 30px; font-weight: 700; margin: 0; }
 }
 .added { margin: 0; min-height: 1.4em; text-align: center; font-weight: 500; }
 
-.delete {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-}
-.delete svg {
-  width: 28px;
-  height: 28px;
-  padding: 5px;
-  border-radius: 50%;
-  background: rgba(43, 50, 46, 0.75);
-  fill: none;
-  stroke: #fff;
-  stroke-width: 2.5;
-  stroke-linecap: round;
-}
-
 .tabbar {
   position: fixed;
   left: 0;
@@ -424,3 +401,31 @@ h1 { font-size: 30px; font-weight: 700; margin: 0; }
 .segmented button[aria-pressed='true'] { background: var(--surface); }
 .check-row { display: flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 500; }
 .check-row input { width: 24px; height: 24px; accent-color: var(--accent); }
+
+/* Item editor */
+.screen-head:has(.back) { display: flex; flex-direction: column; gap: 4px; }
+.back {
+  align-self: flex-start;
+  min-height: 44px;
+  margin-left: -6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.back svg { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.shape-preview {
+  height: 200px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--chip);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.button.danger { background: var(--error); color: #fff; flex: 1; }
+.button.danger-outline { background: transparent; color: var(--error); border: 2px solid var(--error); }
+.confirm { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; background: var(--surface); border: 2px solid var(--error); }
+.confirm p { margin: 0; font-weight: 600; }
+.confirm .row .button { flex: 1; min-height: 48px; }

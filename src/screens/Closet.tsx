@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, deleteItem, type Category, type Item } from '../db';
-import { href } from '../router';
+import { db, type Category, type Item } from '../db';
+import { href, itemHref } from '../router';
 import { categories } from '../templates';
 import ShapeIcon from '../templates/ShapeIcon';
 
@@ -51,26 +51,23 @@ export default function Closet() {
 }
 
 function ItemTile({ item }: { item: Item }) {
-  const label = item.colorName ? `${item.name}, ${item.colorName}` : item.name;
   return (
     <li>
-      <div className="tile">
-        {item.photoId != null ? (
-          <PhotoImage photoId={item.photoId} />
-        ) : item.shape ? (
-          <ShapeIcon shape={item.shape} color={item.color ?? '#e6dfe3'} size={72} />
-        ) : null}
-        <button className="delete" aria-label={`Delete ${label}`} onClick={() => deleteItem(item)}>
-          <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
-      </div>
-      <p className="tile-name">
-        {item.color && <span className="dot" style={{ background: item.color }} aria-hidden="true" />}
-        <span>{item.name}</span>
-        {item.colorName && <span className="sr-only">, {item.colorName}</span>}
-      </p>
+      <a className="tile-link" href={itemHref(item.id)}>
+        <div className="tile">
+          {item.photoId != null ? (
+            <PhotoImage photoId={item.photoId} />
+          ) : item.shape ? (
+            <ShapeIcon shape={item.shape} color={item.color ?? '#e6dfe3'} size={72} />
+          ) : null}
+        </div>
+        <p className="tile-name">
+          {item.color && <span className="dot" style={{ background: item.color }} aria-hidden="true" />}
+          <span>{item.name}</span>
+          {item.colorName && <span className="sr-only">, {item.colorName}</span>}
+          <span className="sr-only">, edit</span>
+        </p>
+      </a>
     </li>
   );
 }
