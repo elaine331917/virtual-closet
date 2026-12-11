@@ -1,6 +1,6 @@
 # Virtual Closet
 
-An installable web app (PWA) for your clothes. Done so far: the app shell and three tabs (Milestones 1–2), clothing templates with bulk add (Milestone 3), and photo upload, one at a time or in batches of up to 20, with AI tag suggestions you check before saving (Milestone 5). Wireframes and flows: [docs/flows.md](docs/flows.md).
+An installable web app (PWA) for your clothes. Done so far: the app shell and three tabs (Milestones 1–2), clothing templates with bulk add (Milestone 3), and photo upload, one at a time or in batches of up to 10, with AI tag suggestions you check before saving (Milestone 5). Wireframes and flows: [docs/flows.md](docs/flows.md).
 
 - React + TypeScript + Vite, `vite-plugin-pwa` (offline + installable), Dexie (photos stored on the device in IndexedDB).
 - Photos are resized to 1600 px on the phone and re-encoded as JPEG, which strips EXIF/location data.

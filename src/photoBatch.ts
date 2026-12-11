@@ -10,7 +10,8 @@ import { nearestColor } from './color';
 import { changedFields, tagsToItemFields, type Tags } from './tags';
 import { TagQueue } from './batch';
 
-export const MAX_BATCH = 20;
+/** Photos per batch. Each is one Gemini call, so a full batch stays under Gemini's 15 requests a minute. */
+export const MAX_BATCH = 10;
 
 export interface Progress {
   /** True once a batch was started or continued since the page opened. Drafts found otherwise are from an earlier visit. */
