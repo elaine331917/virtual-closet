@@ -124,3 +124,29 @@ describe('POST /api/outfits', () => {
     expect(res.status).toBe(503);
   });
 });
+
+describe('POST /api/tag', () => {
+  const tagPost = () =>
+    worker.fetch(
+      new Request('https://closet.test/api/tag', {
+        method: 'POST',
+        headers: { 'content-type': 'image/jpeg', 'x-passcode': 'open-sesame' },
+        body: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]),
+      }),
+      env,
+    );
+
+  it('turns a Gemini rate limit into 503 busy, so a batch upload can wait and retry', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    gemini(new Response('quota', { status: 429 }));
+    const res = await tagPost();
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: 'busy' });
+  });
+
+  it('keeps other Gemini failures as 502', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    gemini(new Response('boom', { status: 500 }));
+    expect((await tagPost()).status).toBe(502);
+  });
+});

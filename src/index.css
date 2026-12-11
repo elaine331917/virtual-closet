@@ -385,6 +385,24 @@ h1 { font-size: 30px; font-weight: 700; margin: 0; }
 .row { display: flex; gap: 8px; }
 .row .input { flex: 1; min-width: 0; }
 .row .button { min-height: 44px; padding: 0 14px; font-size: 15px; }
+
+/* Batch photo uploads */
+.batch-progress { margin: 0; font-size: 15px; }
+.batch-done a { color: var(--accent); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; align-self: flex-start; }
+.resume-thumbs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.resume-thumbs img { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; border: 1px solid var(--chip); display: block; }
+.text-button {
+  align-self: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .input {
   min-height: 44px;
   padding: 0 12px;

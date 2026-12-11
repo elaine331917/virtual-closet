@@ -70,6 +70,10 @@ async function tag(req: Request, env: Env): Promise<Response> {
     });
     return json({ tags: validateTags(raw) });
   } catch (err) {
+    if (err instanceof GeminiError && err.status === 429) {
+      console.error('tagging: Gemini rate limit', err.message);
+      return json({ error: 'busy' }, 503);
+    }
     console.error('tagging failed', err instanceof Error ? err.message : err);
     return json({ error: 'AI tagging failed' }, 502);
   }

@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable, type Table } from 'dexie';
 import type { ShapeId } from './templates';
+import type { Tags, TagResult } from './tags';
 
 export interface Photo {
   id: number;
@@ -73,12 +74,32 @@ export interface Outfit {
   ruleRank?: number;
 }
 
+/**
+ * A photo from a batch upload, prepared and waiting for you to check its tags.
+ * Kept on the phone so a batch survives the app being closed. Deleted once saved or skipped.
+ */
+export interface Draft {
+  id: string; // UUID
+  /** Review order: the order the photos were picked. */
+  order: number;
+  createdAt: number;
+  image: Blob; // up to 1600 px, becomes the Photo
+  thumb: Blob; // up to 400 px
+  small: Blob; // up to 768 px, sent for AI tagging
+  center: string; // fallback color when AI can't tag
+  status: 'tagging' | 'ready';
+  /** Set once ready: what AI said (or why it couldn't), and the tags the form starts from. */
+  result?: TagResult;
+  suggested?: Tags;
+}
+
 export const db = new Dexie('virtual-closet') as Dexie & {
   photos: EntityTable<Photo, 'id'>;
   items: EntityTable<Item, 'id'>;
   feedback: EntityTable<Feedback, 'id'>;
   neverPair: Table<NeverPair, [string, string]>;
   outfits: EntityTable<Outfit, 'id'>;
+  drafts: EntityTable<Draft, 'id'>;
 };
 
 db.version(1).stores({ photos: '++id, createdAt' });
@@ -98,6 +119,16 @@ db.version(3).stores({
   feedback: '++id, date',
   neverPair: '[a+b]',
   outfits: 'id, savedAt',
+});
+
+// Version 4 adds drafts for batch photo uploads. Nothing else changes.
+db.version(4).stores({
+  photos: '++id, createdAt',
+  items: 'id, createdAt, updatedAt, category',
+  feedback: '++id, date',
+  neverPair: '[a+b]',
+  outfits: 'id, savedAt',
+  drafts: 'id, order',
 });
 
 export function pairKey(x: string, y: string): NeverPair {

@@ -1,4 +1,4 @@
-import type { Tags } from './tags';
+import type { Tags, TagResult } from './tags';
 import type { Pick, PickPayload } from './outfits/aiPicks';
 
 const PASSCODE_KEY = 'vc-passcode';
@@ -6,9 +6,7 @@ const PASSCODE_KEY = 'vc-passcode';
 export const getPasscode = () => localStorage.getItem(PASSCODE_KEY) ?? '';
 export const setPasscode = (p: string) => localStorage.setItem(PASSCODE_KEY, p);
 
-export type TagResult =
-  | { ok: true; tags: Tags }
-  | { ok: false; reason: 'passcode' | 'offline' | 'unavailable'; message: string };
+export type { TagResult };
 
 /** Asks the Worker to tag a small JPEG. Never throws: on any failure the app falls back to manual tags. */
 export async function tagPhoto(small: Blob): Promise<TagResult> {
@@ -23,6 +21,8 @@ export async function tagPhoto(small: Blob): Promise<TagResult> {
       signal: AbortSignal.timeout(25_000),
     });
     if (res.status === 401) return { ok: false, reason: 'passcode', message: 'That passcode didn’t work. Try again.' };
+    if (res.status === 503 && ((await res.clone().json().catch(() => ({}))) as { error?: string }).error === 'busy')
+      return { ok: false, reason: 'busy', message: 'AI has hit its limit for now, so fill in the tags yourself.' };
     if (!res.ok) return { ok: false, reason: 'unavailable', message: 'AI tagging isn’t working right now, so fill in the tags yourself.' };
     const { tags } = (await res.json()) as { tags: Tags };
     return { ok: true, tags };

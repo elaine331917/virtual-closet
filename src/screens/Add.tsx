@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Item } from '../db';
 import { href } from '../router';
 import { presetColors, shapeById, shapes, type ShapeId } from '../templates';
@@ -10,6 +11,11 @@ type Mode = 'templates' | 'photo';
 
 export default function Add() {
   const [mode, setMode] = useState<Mode>('templates');
+  // Open on Photo when a batch is waiting to be checked.
+  const hasDrafts = useLiveQuery(async () => (await db.drafts.count()) > 0, [], false);
+  useEffect(() => {
+    if (hasDrafts) setMode('photo');
+  }, [hasDrafts]);
 
   return (
     <>

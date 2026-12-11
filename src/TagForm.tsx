@@ -13,12 +13,14 @@ export default function TagForm({
   initial,
   top,
   footer,
+  saveLabel = 'Save item',
   onSave,
 }: {
   initial: Tags;
   /** Shown above the fields. A function gets the current values, e.g. to recolor a preview. */
   top?: ReactNode | ((tags: Tags) => ReactNode);
   footer?: ReactNode;
+  saveLabel?: string;
   onSave: (tags: Tags) => Promise<void>;
 }) {
   const [tags, setTags] = useState<Tags>(initial);
@@ -135,7 +137,7 @@ export default function TagForm({
         </p>
       )}
       <button className="button primary" type="submit" disabled={!tags.category || saving}>
-        {saving ? 'Saving…' : 'Save item'}
+        {saving ? 'Saving…' : saveLabel}
       </button>
       {footer}
     </form>

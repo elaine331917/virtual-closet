@@ -1,100 +1,162 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { db, type Item, type Photo } from '../db';
-import { processPhoto, type ProcessedPhoto } from '../photo';
-import { navigate } from '../router';
-import { tagPhoto, setPasscode, type TagResult } from '../ai';
-import { nearestColor } from '../color';
-import { changedFields, tagsToItemFields, type Tags } from '../tags';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { db, type Draft } from '../db';
+import { navigate, href } from '../router';
+import { setPasscode } from '../ai';
+import type { Tags } from '../tags';
 import TagForm from '../TagForm';
+import {
+  MAX_BATCH,
+  addFiles,
+  continueBatch,
+  discardBatch,
+  finishBatch,
+  progressStore,
+  retag,
+  saveDraft,
+  skipDraft,
+  tagManually,
+} from '../photoBatch';
 
-type Step =
-  | { kind: 'pick' }
-  | { kind: 'working'; label: string; photo?: ProcessedPhoto }
-  | { kind: 'review'; photo: ProcessedPhoto; result: TagResult; suggested: Tags; attempt: number };
+const photos = (n: number) => (n === 1 ? '1 photo' : `${n} photos`);
+const items = (n: number) => (n === 1 ? '1 item' : `${n} items`);
 
-/** One photo per upload: resize on the phone, AI suggests tags, you check them, then save. */
+/**
+ * Upload one photo or a batch. Each photo is resized on the phone, AI suggests tags in the background,
+ * and you check them one at a time before anything is saved. One item per photo.
+ */
 export default function PhotoAdd() {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [step, setStep] = useState<Step>({ kind: 'pick' });
-  const [error, setError] = useState<string | null>(null);
-  const attempts = useRef(0);
+  const drafts = useLiveQuery(() => db.drafts.orderBy('order').toArray(), []);
+  const progress = useSyncExternalStore(progressStore.subscribe, progressStore.get);
+  // Each new photo in a batch starts at the top, with its picture in view.
+  const currentId = drafts?.[0]?.id;
+  useEffect(() => {
+    if (currentId) window.scrollTo(0, 0);
+  }, [currentId]);
 
-  async function onPick(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = ''; // allow picking the same file again
-    if (!file) return;
-    setError(null);
-    setStep({ kind: 'working', label: 'Preparing photo…' });
-    try {
-      const photo = await processPhoto(file);
-      await analyze(photo);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not add that photo');
-      setStep({ kind: 'pick' });
-    }
+  function onPick(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = [...(e.target.files ?? [])];
+    e.target.value = ''; // allow picking the same files again
+    if (files.length) void addFiles(files, drafts?.length ?? 0);
   }
 
-  async function analyze(photo: ProcessedPhoto) {
-    setStep({ kind: 'working', label: 'Looking at your photo…', photo });
-    const result = await tagPhoto(photo.small);
-    const suggested: Tags = result.ok
-      ? result.tags
-      : { name: '', ...nearestColor(photo.center), warmth: 'medium', occasions: ['casual'], rainSafe: false };
-    setStep({ kind: 'review', photo, result, suggested, attempt: ++attempts.current });
+  if (!drafts) return null;
+
+  const input = <input ref={inputRef} type="file" accept="image/*" multiple hidden onChange={onPick} />;
+  const problems = (progress.leftOut > 0 || progress.failed > 0) && (
+    <p className="notice" role="alert">
+      {progress.leftOut > 0 && <span>Up to {MAX_BATCH} photos at a time, so {photos(progress.leftOut)} were left out. Add them after this batch.</span>}
+      {progress.failed > 0 && <span>{photos(progress.failed)} couldn’t be opened, so they were left out.</span>}
+    </p>
+  );
+
+  // Drafts from an earlier visit: ask before carrying on.
+  if (drafts.length > 0 && !progress.active) {
+    return <Resume drafts={drafts} />;
+  }
+
+  // Nothing waiting to be checked.
+  if (drafts.length === 0) {
+    if (progress.preparing > 0) {
+      return (
+        <div className="stack">
+          {input}
+          {progress.done > 0 && (
+            <p className="batch-progress" role="status">
+              <strong>
+                Photo {progress.done + 1} of {progress.done + progress.preparing}
+              </strong>
+            </p>
+          )}
+          <Working label={progress.preparing > 1 ? `Preparing ${photos(progress.preparing)}…` : 'Preparing photo…'} />
+        </div>
+      );
+    }
+    return (
+      <div className="stack">
+        {input}
+        {progress.added > 0 && progress.done > 1 && (
+          <p className="notice batch-done" role="status">
+            <strong>Added {items(progress.added)} to your closet.</strong>
+            <a href={href('closet')} onClick={finishBatch}>
+              View closet
+            </a>
+          </p>
+        )}
+        {problems}
+        <div className="crop-guide">
+          <p>
+            <strong>One item per photo</strong>
+            <br />
+            Lay it flat or hang it up. Clothes only, no people.
+          </p>
+        </div>
+        <button className="button primary" onClick={() => inputRef.current?.click()}>
+          Upload photos
+        </button>
+        <p className="muted small">
+          Pick one photo or up to {MAX_BATCH} at once. Photos are resized on your phone and location data is removed. AI
+          suggests tags, and you check each photo before it’s saved.
+        </p>
+      </div>
+    );
+  }
+
+  const current = drafts[0];
+  const total = progress.done + drafts.length + progress.preparing;
+  const stillTagging = drafts.slice(1).filter((d) => d.status === 'tagging').length;
+
+  async function afterSave() {
+    // A single photo goes straight to the closet, as before. A batch shows its count at the end.
+    if (total === 1) {
+      finishBatch();
+      navigate('closet');
+    }
   }
 
   return (
     <div className="stack">
-      <input ref={inputRef} type="file" accept="image/*" hidden onChange={onPick} />
-
-      {step.kind === 'pick' && (
+      {input}
+      {total > 1 && (
+        <p className="batch-progress" role="status">
+          <strong>
+            Photo {progress.done + 1} of {total}
+          </strong>
+          {stillTagging > 0 && <span className="muted"> · {stillTagging} still tagging</span>}
+          {progress.preparing > 0 && <span className="muted"> · {progress.preparing} being prepared</span>}
+        </p>
+      )}
+      {problems}
+      {current.status === 'tagging' || !current.result || !current.suggested ? (
         <>
-          <div className="crop-guide">
-            <p>
-              <strong>One item per photo</strong>
-              <br />
-              Lay it flat or hang it up. Clothes only, no people.
-            </p>
-          </div>
-          <button className="button primary" onClick={() => inputRef.current?.click()}>
-            Upload a photo
+          <Preview blob={current.thumb} />
+          <Working label="Looking at your photo…" />
+          <button className="button secondary" onClick={() => void tagManually(current)}>
+            Fill in tags myself
           </button>
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
-          <p className="muted small">
-            Photos are resized on your phone and location data is removed. AI suggests tags for you to check before
-            saving.
-          </p>
         </>
-      )}
-
-      {step.kind === 'working' && (
-        <>
-          {step.photo && <Preview blob={step.photo.thumb} />}
-          <p className="working" role="status">
-            <span className="spinner" aria-hidden="true" />
-            {step.label}
-          </p>
-        </>
-      )}
-
-      {step.kind === 'review' && (
+      ) : (
         <Review
-          key={step.attempt}
-          photo={step.photo}
-          result={step.result}
-          suggested={step.suggested}
-          onRetry={(passcode) => {
-            if (passcode) setPasscode(passcode);
-            analyze(step.photo);
-          }}
-          onCancel={() => setStep({ kind: 'pick' })}
+          key={current.id}
+          draft={current}
+          result={current.result}
+          suggested={current.suggested}
+          batch={total > 1}
+          others={drafts.slice(1)}
+          onSaved={afterSave}
         />
       )}
     </div>
+  );
+}
+
+function Working({ label }: { label: string }) {
+  return (
+    <p className="working" role="status">
+      <span className="spinner" aria-hidden="true" />
+      {label}
+    </p>
   );
 }
 
@@ -104,39 +166,76 @@ export function Preview({ blob }: { blob: Blob }) {
   return <img className="photo-preview" src={url} alt="Your photo" />;
 }
 
+function Thumb({ blob }: { blob: Blob }) {
+  const url = useMemo(() => URL.createObjectURL(blob), [blob]);
+  useEffect(() => () => URL.revokeObjectURL(url), [url]);
+  return <img src={url} alt="" />;
+}
+
+function Resume({ drafts }: { drafts: Draft[] }) {
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <div className="stack">
+      <div className="notice">
+        <strong>You have {photos(drafts.length)} from your last batch that aren’t saved yet.</strong>
+        <ul className="resume-thumbs" aria-hidden="true">
+          {drafts.slice(0, 8).map((d) => (
+            <li key={d.id}>
+              <Thumb blob={d.thumb} />
+            </li>
+          ))}
+        </ul>
+      </div>
+      <button className="button primary" onClick={() => continueBatch(drafts)}>
+        Continue checking
+      </button>
+      {confirming ? (
+        <ConfirmDiscard count={drafts.length} onCancel={() => setConfirming(false)} />
+      ) : (
+        <button className="button secondary" onClick={() => setConfirming(true)}>
+          Discard them
+        </button>
+      )}
+    </div>
+  );
+}
+
+function ConfirmDiscard({ count, onCancel }: { count: number; onCancel: () => void }) {
+  return (
+    <div className="confirm" role="alertdialog" aria-labelledby="discard-text">
+      <p id="discard-text">
+        Discard {photos(count)} you haven’t saved? They stay in your phone’s photo library.
+      </p>
+      <div className="row">
+        <button type="button" className="button secondary" onClick={onCancel}>
+          Cancel
+        </button>
+        <button type="button" className="button danger" onClick={() => void discardBatch()} autoFocus>
+          Discard
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Review({
-  photo,
+  draft,
   result,
   suggested,
-  onRetry,
-  onCancel,
+  batch,
+  others,
+  onSaved,
 }: {
-  photo: ProcessedPhoto;
-  result: TagResult;
+  draft: Draft;
+  result: NonNullable<Draft['result']>;
   suggested: Tags;
-  onRetry: (passcode?: string) => void;
-  onCancel: () => void;
+  batch: boolean;
+  /** The rest of the batch, so a passcode entered here tags them too. */
+  others: Draft[];
+  onSaved: () => void;
 }) {
   const [passcode, setPass] = useState('');
-
-  async function save(tags: Tags) {
-    const now = Date.now();
-    await db.transaction('rw', db.photos, db.items, async () => {
-      const photoId = await db.photos.add({ image: photo.image, thumb: photo.thumb, createdAt: now } as Photo);
-      const item: Item = {
-        id: crypto.randomUUID(),
-        createdAt: now,
-        updatedAt: now,
-        source: 'photo',
-        photoId,
-        ...tagsToItemFields(tags),
-        // Fields you changed from the AI suggestion, so later AI passes never overwrite them.
-        editedFields: changedFields(suggested, tags),
-      };
-      await db.items.add(item);
-    });
-    navigate('closet');
-  }
+  const [confirming, setConfirming] = useState(false);
 
   const notice = result.ok ? (
     <p className="notice">AI filled in these tags. Check them and fix anything that’s off.</p>
@@ -152,7 +251,16 @@ function Review({
           value={passcode}
           onChange={(e) => setPass(e.target.value)}
         />
-        <button type="button" className="button secondary" disabled={!passcode} onClick={() => onRetry(passcode)}>
+        <button
+          type="button"
+          className="button secondary"
+          disabled={!passcode}
+          onClick={() => {
+            setPasscode(passcode);
+            // Everything else that was waiting on the passcode gets tagged too.
+            void retag([draft, ...others.filter((d) => d.result && !d.result.ok && d.result.reason === 'passcode')]);
+          }}
+        >
           Tag with AI
         </button>
       </div>
@@ -161,7 +269,7 @@ function Review({
   ) : (
     <div className="notice" role="alert">
       <span>{result.message}</span>
-      <button type="button" className="button secondary" onClick={() => onRetry()}>
+      <button type="button" className="button secondary" onClick={() => void retag([draft])}>
         Try AI again
       </button>
     </div>
@@ -170,17 +278,31 @@ function Review({
   return (
     <TagForm
       initial={suggested}
-      onSave={save}
+      saveLabel={batch ? 'Save & next' : 'Save item'}
+      onSave={async (tags) => {
+        await saveDraft(draft, tags);
+        onSaved();
+      }}
       top={
         <>
-          <Preview blob={photo.thumb} />
+          <Preview blob={draft.thumb} />
           {notice}
         </>
       }
       footer={
-        <button className="button secondary" type="button" onClick={onCancel}>
-          Choose a different photo
-        </button>
+        <>
+          <button className="button secondary" type="button" onClick={() => void skipDraft(draft)}>
+            {batch ? 'Skip this photo' : 'Choose a different photo'}
+          </button>
+          {batch &&
+            (confirming ? (
+              <ConfirmDiscard count={others.length + 1} onCancel={() => setConfirming(false)} />
+            ) : (
+              <button type="button" className="text-button" onClick={() => setConfirming(true)}>
+                Stop and discard the rest
+              </button>
+            ))}
+        </>
       }
     />
   );
