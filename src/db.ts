@@ -4,6 +4,8 @@ import type { ShapeId } from './templates';
 export interface Photo {
   id: number;
   image: Blob;
+  /** Small copy for the closet grid. Photos saved before Milestone 5 have none. */
+  thumb?: Blob;
   createdAt: number;
 }
 

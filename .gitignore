@@ -4,3 +4,8 @@ dev-dist
 .wrangler
 *.tsbuildinfo
 .DS_Store
+
+# Local Worker secrets
+.dev.vars*
+!.dev.vars.example
+.env*

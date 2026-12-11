@@ -1,9 +1,10 @@
 # Virtual Closet
 
-An installable web app (PWA) for your clothes. Done so far: add a photo and see it in your closet (Milestone 1), and three tabs, Closet, Add and Outfits, in the new lavender palette (Milestone 2). Wireframes and flows: [docs/flows.md](docs/flows.md).
+An installable web app (PWA) for your clothes. Done so far: the app shell and three tabs (Milestones 1–2), clothing templates with bulk add (Milestone 3), and photo upload with AI tag suggestions you check before saving (Milestone 5). Wireframes and flows: [docs/flows.md](docs/flows.md).
 
 - React + TypeScript + Vite, `vite-plugin-pwa` (offline + installable), Dexie (photos stored on the device in IndexedDB).
 - Photos are resized to 1600 px on the phone and re-encoded as JPEG, which strips EXIF/location data.
+- AI tagging: the app sends a 768 px copy to the Worker (`worker/index.ts`), which checks a passcode and asks Gemini Flash-Lite for tags. The Gemini key stays on the Worker. Without AI (offline, no passcode, or an error) you fill in the tags yourself, with the color sampled from the middle of the photo.
 
 ## Run locally
 
@@ -13,11 +14,24 @@ npm run dev        # http://localhost:5173, also on your LAN
 npm run build && npm run preview
 ```
 
+`npm run dev` doesn't run the Worker, so AI tagging falls back to manual tags there. To test AI tagging locally, copy `.dev.vars.example` to `.dev.vars`, fill in your key and a passcode, then:
+
+```bash
+npm run dev:worker # http://localhost:8787
+```
+
 Needs Node 20.19+ or 22.12+. The `.nvmrc` pins Node 26, so run `nvm use` first.
 
 ## Live
 
 https://virtual-closet.elaine13.workers.dev
+
+AI tagging needs two secrets on the Worker, set once (each command asks you to paste the value):
+
+```bash
+npx wrangler secret put GEMINI_API_KEY
+npx wrangler secret put PASSCODE
+```
 
 Deploy a new version (you must be logged in with `npx wrangler login`):
 

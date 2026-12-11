@@ -200,7 +200,7 @@ h1 { font-size: 30px; font-weight: 700; margin: 0; }
   font-weight: 500;
   cursor: pointer;
 }
-.shape-tile[aria-pressed='true'] { border-color: var(--ink); }
+.shape-tile[data-on='true'] { border-color: var(--ink); }
 .check {
   position: absolute;
   top: 4px;
@@ -212,6 +212,9 @@ h1 { font-size: 30px; font-weight: 700; margin: 0; }
   display: flex;
   align-items: center;
   justify-content: center;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
 }
 .check svg { fill: none; stroke: #fff; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
 .swatches { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
@@ -253,13 +256,20 @@ h1 { font-size: 30px; font-weight: 700; margin: 0; }
   stroke-width: 3;
   stroke-linecap: round;
 }
-.preview-strip { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; overflow-x: auto; }
-.preview-strip button {
-  width: 72px;
-  height: 72px;
-  flex-shrink: 0;
+.preview-strip {
+  list-style: none;
+  margin: 0 -24px;
+  padding: 14px 38px 4px 24px;
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+}
+.preview-strip li { position: relative; flex-shrink: 0; }
+.draft {
+  width: 76px;
+  height: 76px;
   border-radius: 12px;
-  border: 1px solid var(--outline);
+  border: 2px solid var(--chip);
   background: var(--surface);
   color: var(--ink);
   display: flex;
@@ -271,6 +281,31 @@ h1 { font-size: 30px; font-weight: 700; margin: 0; }
   font-size: 11px;
   font-weight: 500;
   cursor: pointer;
+}
+.draft[aria-pressed='true'] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.draft-remove {
+  position: absolute;
+  top: -14px;
+  right: -14px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.draft-remove svg {
+  width: 24px;
+  height: 24px;
+  padding: 5px;
+  border-radius: 50%;
+  background: var(--ink);
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3;
+  stroke-linecap: round;
 }
 .preview-empty {
   margin: 0;
@@ -337,3 +372,55 @@ h1 { font-size: 30px; font-weight: 700; margin: 0; }
 .tabbar a[aria-current='page'] { color: var(--ink); font-weight: 600; }
 .tabbar a[aria-current='page']::after { background: var(--accent); }
 .tabbar svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Photo upload and tag review */
+.button.secondary { background: var(--chip); color: var(--ink); }
+.photo-preview {
+  width: 100%;
+  max-height: 300px;
+  object-fit: contain;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--chip);
+}
+.working { margin: 0; display: flex; align-items: center; justify-content: center; gap: 10px; font-weight: 500; }
+.spinner {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 3px solid var(--chip);
+  border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.4s; } }
+.notice {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  border-left: 4px solid var(--accent);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.row { display: flex; gap: 8px; }
+.row .input { flex: 1; min-width: 0; }
+.row .button { min-height: 44px; padding: 0 14px; font-size: 15px; }
+.input {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--outline);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS zooming in on focus */
+}
+.wrap-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.segmented.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.segmented button[aria-pressed='true'] { background: var(--surface); }
+.check-row { display: flex; align-items: center; gap: 12px; min-height: 44px; font-weight: 500; }
+.check-row input { width: 24px; height: 24px; accent-color: var(--accent); }

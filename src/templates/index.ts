@@ -46,14 +46,15 @@ export const presetColors: { name: string; hex: string }[] = [
   { name: 'Black', hex: '#2b2b2b' },
   { name: 'White', hex: '#f7f7f4' },
   { name: 'Grey', hex: '#9a9d9f' },
-  { name: 'Navy', hex: '#2f3e66' },
-  { name: 'Blue', hex: '#4a6fa5' },
-  { name: 'Green', hex: '#4f7a55' },
-  { name: 'Olive', hex: '#6b7440' },
   { name: 'Beige', hex: '#d8c7a5' },
-  { name: 'Tan', hex: '#b8925a' },
   { name: 'Brown', hex: '#6b4a32' },
   { name: 'Red', hex: '#b23a3a' },
+  { name: 'Pink', hex: '#e8a0b8' },
+  { name: 'Orange', hex: '#e07b39' },
+  { name: 'Yellow', hex: '#e8c547' },
+  { name: 'Green', hex: '#4f7a55' },
+  { name: 'Blue', hex: '#4a6fa5' },
+  { name: 'Purple', hex: '#7a4fa0' },
 ];
 
 export const categories: { id: Category; label: string }[] = [

@@ -77,7 +77,7 @@ function ItemTile({ item }: { item: Item }) {
 
 function PhotoImage({ photoId }: { photoId: number }) {
   const photo = useLiveQuery(() => db.photos.get(photoId), [photoId]);
-  const url = useMemo(() => (photo ? URL.createObjectURL(photo.image) : null), [photo]);
+  const url = useMemo(() => (photo ? URL.createObjectURL(photo.thumb ?? photo.image) : null), [photo]);
   useEffect(() => () => {
     if (url) URL.revokeObjectURL(url);
   }, [url]);
