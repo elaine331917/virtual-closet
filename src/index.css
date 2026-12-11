@@ -712,3 +712,31 @@ dialog.sheet::backdrop { background: rgb(43 50 46 / 0.45); }
 .sheet-foot .button { flex: 1; min-height: 52px; }
 @keyframes sheet-up { from { transform: translateY(100%); } }
 @media (prefers-reduced-motion: reduce) { dialog.sheet[open] { animation: none; } }
+
+/* Weather auto-fill on the New outfit form */
+.weather-auto { display: flex; flex-direction: column; gap: 2px; }
+.weather-auto .muted { margin-top: 2px; }
+.text-button.start { align-self: flex-start; padding: 0; text-align: left; }
+.city-search {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+.city-results { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.city-results button {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--outline);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+.city-results button:active { background: var(--chip); }

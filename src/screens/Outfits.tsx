@@ -9,6 +9,7 @@ import { dealDeck, tally, type Card, type Dealt } from '../outfits/smart';
 import Collage from '../outfits/Collage';
 import Deck, { type DeckHandle } from '../outfits/Deck';
 import Screen, { useTransitionDir } from '../Screen';
+import WeatherAuto from '../outfits/WeatherAuto';
 
 type Extra = { feedback?: Pick<Feedback, 'itemIds' | 'vote'>; never?: NeverPair };
 type View = { kind: 'list' } | { kind: 'form' } | { kind: 'result'; req: Request } | { kind: 'saved'; id: string };
@@ -23,6 +24,8 @@ export default function Outfits() {
   const [view, setView] = useState<View>({ kind: 'list' });
   // Remember the last choices so "back" from a suggestion keeps them.
   const [req, setReq] = useState<Request>({ occasion: 'casual', weather: 'mild' });
+  // A weather chip tapped by hand wins over the forecast until you leave the form for the list.
+  const wxTouched = useRef(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -32,7 +35,7 @@ export default function Outfits() {
   const dir = useTransitionDir(view.kind, depth);
   return (
     <Screen key={view.kind} dir={dir}>
-      <OutfitView view={view} setView={setView} req={req} setReq={setReq} />
+      <OutfitView view={view} setView={setView} req={req} setReq={setReq} wxTouched={wxTouched} />
     </Screen>
   );
 }
@@ -42,24 +45,31 @@ function OutfitView({
   setView,
   req,
   setReq,
+  wxTouched,
 }: {
   view: View;
   setView: (v: View) => void;
   req: Request;
   setReq: React.Dispatch<React.SetStateAction<Request>>;
+  wxTouched: React.RefObject<boolean>;
 }) {
   if (view.kind === 'form')
     return (
       <OutfitForm
         value={req}
         onChange={setReq}
+        wxTouched={wxTouched}
         onBack={() => setView({ kind: 'list' })}
         onSubmit={() => setView({ kind: 'result', req })}
       />
     );
   if (view.kind === 'result') return <Suggestion req={view.req} onBack={() => setView({ kind: 'form' })} />;
   if (view.kind === 'saved') return <SavedOutfit id={view.id} onBack={() => setView({ kind: 'list' })} />;
-  return <OutfitList onCreate={() => setView({ kind: 'form' })} onOpen={(id) => setView({ kind: 'saved', id })} />;
+  const create = () => {
+    wxTouched.current = false;
+    setView({ kind: 'form' });
+  };
+  return <OutfitList onCreate={create} onOpen={(id) => setView({ kind: 'saved', id })} />;
 }
 
 function Back({ label, onClick }: { label: string; onClick: () => void }) {
@@ -121,9 +131,11 @@ function OutfitForm({
   onChange,
   onBack,
   onSubmit,
+  wxTouched,
 }: {
   value: Request;
   onChange: (update: (r: Request) => Request) => void;
+  wxTouched: React.RefObject<boolean>;
   onBack: () => void;
   onSubmit: () => void;
 }) {
@@ -157,11 +169,27 @@ function OutfitForm({
         </h2>
         <div className="wrap-chips" role="radiogroup" aria-labelledby="wx-pick">
           {WEATHERS.map((w) => (
-            <button key={w} className="chip" role="radio" aria-checked={value.weather === w} onClick={() => set({ weather: w })}>
+            <button
+              key={w}
+              className="chip"
+              role="radio"
+              aria-checked={value.weather === w}
+              onClick={() => {
+                wxTouched.current = true;
+                set({ weather: w });
+              }}
+            >
               {cap(w)}
             </button>
           ))}
         </div>
+        <WeatherAuto
+          onChip={(chip, fresh) => {
+            // A newly picked city counts as choosing its weather; otherwise a tapped chip wins.
+            if (fresh) wxTouched.current = false;
+            if (!wxTouched.current) set({ weather: chip });
+          }}
+        />
       </section>
 
       <section className="field">
