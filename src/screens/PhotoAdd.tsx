@@ -123,6 +123,7 @@ function Review({
   const [tags, setTags] = useState<Tags>(suggested);
   const [passcode, setPass] = useState('');
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const set = <K extends keyof Tags>(k: K, v: Tags[K]) => setTags((t) => ({ ...t, [k]: v }));
 
   async function save() {
@@ -133,7 +134,7 @@ function Review({
     const editedFields = (['name', 'category', 'colorName', 'warmth', 'occasions', 'rainSafe'] as const).filter(
       (k) => JSON.stringify(tags[k]) !== JSON.stringify(suggested[k]),
     );
-    await db.transaction('rw', db.photos, db.items, async () => {
+    const write = db.transaction('rw', db.photos, db.items, async () => {
       const photoId = await db.photos.add({ image: photo.image, thumb: photo.thumb, createdAt: now } as Photo);
       const item: Item = {
         id: crypto.randomUUID(),
@@ -153,7 +154,18 @@ function Review({
       };
       await db.items.add(item);
     });
-    navigate('closet');
+    // Never leave the button stuck on "Saving…": show what went wrong instead.
+    const timeout = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error('Saving took too long. Close any other copies of the app (like a Safari tab) and try again.')), 10_000),
+    );
+    try {
+      await Promise.race([write, timeout]);
+      navigate('closet');
+    } catch (err) {
+      const e = err as { name?: string; message?: string };
+      setSaveError(`Couldn’t save: ${e.message || e.name || 'unknown error'}${e.name && e.name !== 'Error' ? ` (${e.name})` : ''}`);
+      setSaving(false);
+    }
   }
 
   return (
@@ -271,6 +283,11 @@ function Review({
         Good in the rain
       </label>
 
+      {saveError && (
+        <p className="error" role="alert">
+          {saveError}
+        </p>
+      )}
       <button className="button primary" type="submit" disabled={!tags.category || saving}>
         {saving ? 'Saving…' : 'Save item'}
       </button>
