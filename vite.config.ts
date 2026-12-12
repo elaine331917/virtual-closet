@@ -1,8 +1,24 @@
+import { execFileSync } from 'node:child_process';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import pkg from './package.json';
+
+/**
+ * The version shown in Settings: major.minor from package.json, then the number of commits, so every commit
+ * raises it by itself. Without git (or its history), package.json's own version.
+ */
+function appVersion(): string {
+  try {
+    const commits = execFileSync('git', ['rev-list', '--count', 'HEAD'], { cwd: import.meta.dirname, encoding: 'utf8' }).trim();
+    return `${pkg.version.split('.').slice(0, 2).join('.')}.${commits}`;
+  } catch {
+    return pkg.version;
+  }
+}
 
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(appVersion()) },
   plugins: [
     react(),
     VitePWA({

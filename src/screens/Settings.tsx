@@ -34,6 +34,7 @@ export default function Settings() {
     <>
       <header className="screen-head">
         <h1>Settings</h1>
+        <p className="muted small">Version {__APP_VERSION__}</p>
       </header>
       <ul className="settings-list">
         <Location />

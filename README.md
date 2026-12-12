@@ -37,6 +37,8 @@ npx wrangler secret put GEMINI_API_KEY
 npx wrangler secret put PASSCODE
 ```
 
+The version at the top of Settings is major.minor from `package.json` plus the number of commits (set in `vite.config.ts`), so every commit raises it. Commit before deploying, or the new build shows the previous number.
+
 Deploy a new version (you must be logged in with `npx wrangler login`):
 
 ```bash
