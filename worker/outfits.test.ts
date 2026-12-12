@@ -67,15 +67,34 @@ describe('POST /api/outfits', () => {
     expect(sent.generationConfig.responseSchema.properties.picks.items.properties.id.enum).toEqual(['c1', 'c2', 'c3']);
     expect(sent.generationConfig.temperature).toBe(0.4);
     const prompt: string = sent.contents[0].parts[0].text;
-    expect(prompt).toContain('c2: i4 i3');
+    expect(prompt).toContain('c2: i4 Red Dress + i3 White Sneakers');
     expect(prompt).toContain('i4 | Dress | dresses | Red | light | casual | -');
-    expect(prompt).toContain('Liked together: i4+i3');
+    expect(prompt).toContain('Liked together: i4 Red Dress + i3 White Sneakers');
     expect((fetch.mock.calls[0][1].headers as Record<string, string>)['x-goog-api-key']).toBe('test-key');
   });
 
   it('filters out made-up ids', async () => {
     gemini({ picks: [{ id: 'c9', why: 'Invented' }, { id: 'c3', why: 'Real' }] });
     expect(await (await post(payload)).json()).toEqual({ picks: [{ id: 'c3', why: 'Real' }] });
+  });
+
+  it('keeps a pick but drops its why when the sentence is about another outfit', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    gemini({
+      picks: [
+        { id: 'c1', why: 'The dress with sneakers keeps you cool.' },
+        { id: 'c2', why: 'A white tee and jeans never fail.' },
+        { id: 'c3', why: 'A white tee and blue jeans never fail.' },
+      ],
+    });
+    expect(await (await post(payload)).json()).toEqual({
+      picks: [
+        { id: 'c1', why: '' },
+        { id: 'c2', why: '' },
+        { id: 'c3', why: 'A white tee and blue jeans never fail.' },
+      ],
+    });
+    expect(warn).toHaveBeenCalledTimes(2);
   });
 
   it('is a 502 when no pick is valid', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_CANDIDATES, MAX_ITEMS, MAX_PICKS, MAX_WHY, validatePayload, validatePicks, type PickPayload } from './aiPicks';
+import { MAX_CANDIDATES, MAX_ITEMS, MAX_PICKS, MAX_WHY, validatePayload, validatePicks, whyFits, type AiItem, type PickPayload } from './aiPicks';
 
 function samplePayload(): PickPayload {
   return {
@@ -117,5 +117,42 @@ describe('validatePicks', () => {
     expect(validatePicks(null, ids)).toEqual([]);
     expect(validatePicks({ picks: 'c1' }, ids)).toEqual([]);
     expect(validatePicks({ picks: [{ id: 'c8', why: 'x' }] }, ids)).toEqual([]);
+  });
+});
+
+describe('whyFits', () => {
+  const item = (id: string, name: string, category: AiItem['category'], color: string): AiItem => ({
+    id, name, category, color, warmth: 'light', occasions: ['casual'], rainSafe: false,
+  });
+  const items = [
+    item('i1', 'Long sleeve tee', 'tops', 'Blue'),
+    item('i2', 'Midi skirt', 'bottoms', 'Custom'),
+    item('i3', 'Sneakers', 'shoes', 'White'),
+    item('i4', 'Cocktail dress', 'dresses', 'Black'),
+    item('i5', 'Sneakers', 'shoes', 'Pink'),
+    item('i6', 'Skirt', 'bottoms', 'Black'),
+  ];
+  const outfit = ['i1', 'i2', 'i3'];
+  const fits = (why: string, ids = outfit) => whyFits(why, ids, items);
+
+  it('rejects a sentence about another outfit', () => {
+    expect(fits('The cocktail dress paired with pink sneakers keeps you cool and stylish.')).toBe(false);
+    expect(fits('The cocktail dress paired with pink sneakers keeps you cool and stylish.', ['i4', 'i5'])).toBe(true);
+  });
+
+  it('rejects the right kind of piece in another item’s color', () => {
+    expect(fits('A long sleeve tee with pink sneakers.')).toBe(false);
+    expect(fits('A long sleeve tee with white sneakers.')).toBe(true);
+  });
+
+  it('allows a shorter name, a different case and a singular or plural', () => {
+    expect(fits('The skirt and a LONG SLEEVE TEE are easy together.')).toBe(true);
+    expect(fits('Each white sneaker pops.')).toBe(true);
+    expect(fits('Cocktail dresses are fun.')).toBe(false);
+  });
+
+  it('allows a sentence that names no item, or none at all', () => {
+    expect(fits('An easy, breezy look.')).toBe(true);
+    expect(fits('')).toBe(true);
   });
 });

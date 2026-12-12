@@ -118,7 +118,7 @@ describe('suggest', () => {
     it('a shirt and mini skirt are for hot weather', () => {
       const deck = ok(suggest(layered, { occasion: 'casual', weather: 'hot' }, none, seededRng(1)));
       expect(ids(deck[0])).toEqual([shirt.id, mini.id, flats.id].sort());
-      expect(deck[0].notes.join(' ')).toMatch(/Light pieces/);
+      expect(deck[0].notes).toEqual([]);
     });
 
     it('with a jacket and fleece tights they work for the cold', () => {

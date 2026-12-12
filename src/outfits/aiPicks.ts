@@ -152,3 +152,28 @@ export function validatePicks(raw: unknown, candidateIds: Iterable<string>): Pic
   }
   return picks;
 }
+
+/** Lowercase words with plurals folded, so "Ankle boots" also matches "ankle boot". */
+const words = (s: string) =>
+  (s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).map((w) => w.replace(/(ss|sh|ch|x)es$/, '$1').replace(/([^s])s$/, '$1'));
+
+/** An item as it reads in a sentence: "White Sneakers", or just "Sneakers" for a custom color. */
+export const itemLabel = (i: AiItem) => (i.color === 'Custom' ? i.name : `${i.color} ${i.name}`);
+
+/**
+ * Whether a "why" could be about this outfit: false when it names a closet item the outfit doesn't have, by name
+ * ("cocktail dress") or by color and name ("pink sneakers" when these are white). Gemini sometimes puts one outfit's
+ * sentence on another. Looser wording that names no item passes.
+ */
+export function whyFits(why: string, outfit: string[], items: AiItem[]): boolean {
+  const said = ` ${words(why).join(' ')} `;
+  const own = items.filter((i) => outfit.includes(i.id)).map((i) => new Set(words(itemLabel(i))));
+  return items.every((i) =>
+    [i.name, itemLabel(i)].every((label) => {
+      const w = words(label);
+      if (!w.length || !said.includes(` ${w.join(' ')} `)) return true;
+      // "Skirt" is fine for an outfit with a "Midi skirt".
+      return own.some((o) => w.every((x) => o.has(x)));
+    }),
+  );
+}

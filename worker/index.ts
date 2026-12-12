@@ -3,7 +3,7 @@
  * The Gemini key and passcode are Worker secrets and never reach the browser.
  */
 import { COLOR_NAMES, CATEGORIES, OCCASIONS, WARMTH, validateTags } from '../src/tags';
-import { MAX_BODY_BYTES, MAX_PICKS, validatePayload, validatePicks, type PickPayload } from '../src/outfits/aiPicks';
+import { itemLabel, MAX_BODY_BYTES, MAX_PICKS, validatePayload, validatePicks, whyFits, type PickPayload } from '../src/outfits/aiPicks';
 
 interface Env {
   ASSETS: { fetch(req: Request): Promise<Response> };
@@ -146,7 +146,14 @@ async function outfits(req: Request, env: Env): Promise<Response> {
     });
     const picks = validatePicks(reply, ids);
     if (!picks.length) throw new Error(`Gemini picked no valid outfit: ${JSON.stringify(reply).slice(0, 300)}`);
-    return json({ picks });
+    // A sentence about another outfit is dropped. The pick itself is still a valid outfit, so it stays.
+    const outfitOf = new Map(payload.candidates.map((c) => [c.id, c.items]));
+    const fitted = picks.map((p) => {
+      if (whyFits(p.why, outfitOf.get(p.id)!, payload.items)) return p;
+      console.warn(`outfit picks: dropped a why that names other pieces, ${p.id}: ${p.why}`);
+      return { ...p, why: '' };
+    });
+    return json({ picks: fitted });
   } catch (err) {
     if (err instanceof GeminiError && err.status === 429) {
       console.error('outfit picks: Gemini rate limit', err.message);
@@ -157,14 +164,19 @@ async function outfits(req: Request, env: Env): Promise<Response> {
   }
 }
 
-/** The request as compact text. Short aliases instead of UUIDs keep it to a couple of thousand tokens. */
+/**
+ * The request as compact text, with short aliases instead of UUIDs. Outfits spell out their pieces next to the
+ * aliases: with aliases alone, Gemini can mix up which outfit it is describing.
+ */
 function picksPrompt(p: PickPayload): string {
   const r = p.request;
   const items = p.items.map(
     (i) => `${i.id} | ${i.name} | ${i.category} | ${i.color} | ${i.warmth} | ${i.occasions.join(',') || '-'} | ${i.rainSafe ? 'rain-safe' : '-'}`,
   );
-  const cands = p.candidates.map((c) => `${c.id}: ${c.items.join(' ')}`);
-  const groups = (list: string[][]) => (list.length ? list.map((g) => g.join('+')).join('; ') : 'none yet');
+  const labels = new Map(p.items.map((i) => [i.id, `${i.id} ${itemLabel(i)}`]));
+  const outfit = (ids: string[]) => ids.map((id) => labels.get(id)).join(' + ');
+  const cands = p.candidates.map((c) => `${c.id}: ${outfit(c.items)}`);
+  const groups = (list: string[][]) => (list.length ? list.map(outfit).join('; ') : 'none yet');
   return `You help one person pick outfits from their own closet.
 Request: occasion ${r.occasion}, weather ${r.weather}, color preference ${r.colorPref ?? 'none'}.
 
@@ -181,7 +193,7 @@ Disliked together: ${groups(p.taste.disliked)}
 Reorder the candidates for style and this person's taste. Pick up to ${MAX_PICKS}, best first, using only the candidate ids above.
 - Favor pieces and pairings they liked; avoid ones they disliked.
 - Don't repeat the rules' notes about weather, rain or the color preference.
-- why: one friendly sentence, 120 characters or fewer, naming the pieces. Never use the item ids in it.`;
+- why: one friendly sentence, 120 characters or fewer, naming only pieces on that candidate's own line. Never use the item ids in it.`;
 }
 
 class GeminiError extends Error {

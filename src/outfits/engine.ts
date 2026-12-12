@@ -251,6 +251,7 @@ function pickAccessories(list: Item[], outfit: Item[], banned: (ids: string[]) =
   return chosen;
 }
 
+/** Warnings, and notes that name pieces. An outfit that simply fits the request gets none. */
 function notes(outfit: Item[], req: Request, all: Pool): string[] {
   const out: string[] = [];
   const w = warmthOf(outfit);
@@ -264,14 +265,8 @@ function notes(outfit: Item[], req: Request, all: Pool): string[] {
     );
   } else if (w > range.max) {
     out.push(`Nothing in your closet is light enough for ${req.weather} weather, so this is the coolest outfit it makes.`);
-  } else if (req.weather === 'cold') {
-    out.push(
-      warmLayers.length
-        ? `Layered for the cold: ${list(warmLayers)} ${warmLayers.length === 1 ? 'adds' : 'add'} warmth.`
-        : 'Warm pieces for the cold.',
-    );
-  } else if (req.weather === 'hot') {
-    out.push('Light pieces for hot weather.');
+  } else if (req.weather === 'cold' && warmLayers.length) {
+    out.push(`Layered for the cold: ${list(warmLayers)} ${warmLayers.length === 1 ? 'adds' : 'add'} warmth.`);
   }
   if (req.weather === 'rain') {
     const safe = outfit.filter((i) => i.rainSafe && i.slot !== 'accessory');
