@@ -132,6 +132,8 @@ export interface DealArgs {
   saved: string[][];
   /** The last Gemini order and the card just thrown away, on a 👎 or never-pair re-deal. */
   previous?: { order: Card[]; thrown: string[] } | null;
+  /** False when AI is turned off in Settings: rules only, without reusing anything Gemini said before. */
+  ai?: boolean;
   ask?: (p: PickPayload) => Promise<PickResult>;
   seed?: number;
 }
@@ -159,6 +161,7 @@ export function dealDeck(a: DealArgs): Dealt | Promise<Dealt> {
   const rules = (note = ''): Dealt => ({ ok: true, cards: rulesDeck(shortlist), order: null, note });
   const ai = (order: Card[]): Dealt => ({ ok: true, cards: fillDeck(order, shortlist), order, note: '' });
 
+  if (a.ai === false) return rules();
   if (a.previous) {
     const kept = reuseOrder(a.previous.order, shortlist, a.items, a.previous.thrown, a.neverPair);
     if (kept.length >= Math.min(DECK_SIZE, shortlist.length)) return ai(kept);

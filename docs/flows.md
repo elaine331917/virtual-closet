@@ -11,10 +11,11 @@ The wireframes are on a Claude Design canvas: [Virtual Closet wireframes](https:
 5. **Outfits:** "Create new outfit" at the top, then saved outfits.
 6. **New outfit:** occasion, weather and an optional color preference, then "Suggest outfit". With a city set, the Weather chip is pre-picked from today's forecast, with a line under it ("Boston today: feels like 38–25°F, 2% rain → Cold"). Tapping another chip wins until you go back to the Outfits list. "Set your city" (later "Boston · Change") opens a search box with up to 5 matching places. Rain is a 50%+ chance of rain with a feels-like high above 45°F; otherwise Hot at 80°F+, Cold at 50°F or less, Mild in between. With no city, offline or on an error, nothing is pre-picked and a quiet note says why.
 7. **Suggested outfit:** a collage with top above bottom and jacket, shoes and accessories down the side, plus Shuffle, thumbs up/down, never pair and Save.
+8. **Settings:** one short list. *Location* sets the weather city (the same one as on the New outfit form). *Enable AI* turns off photo tags and outfit picks together; photos then get manual tags and the outfit rules pick alone. *Export / Import*: Export packs everything into one zip, then *Save file* opens the share sheet (or downloads it). Import shows what the file would add and update before anything is written, then merges it: nothing is removed, the copy edited last wins, and items deleted since the backup come back. The wireframes don't show this screen or the fourth tab yet.
 
 ## Navigation
 
-Three tabs: Closet, Add and Outfits. Routes live in the URL hash (`#/closet`, `#/add`, `#/outfits`), so the static Worker and the offline cache need no server routes.
+Four tabs: Closet, Add, Outfits and Settings. Routes live in the URL hash (`#/closet`, `#/add`, `#/outfits`, `#/settings`), so the static Worker and the offline cache need no server routes.
 
 ## Rules from the design review
 

@@ -56,7 +56,8 @@ export default function WeatherAuto({ onChip }: { onChip: (chip: Weather, fresh:
   );
 }
 
-function CitySearch({ onPick, onCancel }: { onPick: (c: City) => void; onCancel: () => void }) {
+/** Also used by Settings. */
+export function CitySearch({ onPick, onCancel }: { onPick: (c: City) => void; onCancel: () => void }) {
   const [q, setQ] = useState('');
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<City[] | null>(null);
@@ -85,7 +86,7 @@ function CitySearch({ onPick, onCancel }: { onPick: (c: City) => void; onCancel:
     <div className="city-search">
       <form className="stack tight" onSubmit={search} role="search" aria-labelledby={labelId}>
         <label id={labelId} htmlFor={`${labelId}-q`} className="small muted">
-          Your city, for today’s weather. Only its rough location is sent to Open-Meteo.
+          Enter your city to fetch the weather.
         </label>
         <div className="row">
           <input

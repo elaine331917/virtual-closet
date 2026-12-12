@@ -327,7 +327,7 @@ h1 { font-size: 30px; font-weight: 700; margin: 0; }
   right: 0;
   bottom: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   padding: 6px 16px env(safe-area-inset-bottom);
   background: var(--surface);
   border-top: 1px solid var(--chip);
@@ -740,3 +740,38 @@ dialog.sheet::backdrop { background: rgb(43 50 46 / 0.45); }
   cursor: pointer;
 }
 .city-results button:active { background: var(--chip); }
+
+/* Settings */
+.settings-list { list-style: none; margin: 0; padding: 0 16px; border-radius: 18px; background: var(--surface); }
+.settings-list > li { display: flex; flex-direction: column; gap: 12px; padding: 10px 0; }
+.settings-list > li + li { border-top: 1px solid var(--chip); }
+.settings-list p { margin: 0; }
+.settings-list .city-search { padding: 0 0 6px; }
+.setting-title { margin: 0; font-size: 16px; font-weight: 600; }
+.setting-row {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.setting-value { display: flex; align-items: center; gap: 4px; min-width: 0; color: var(--muted); }
+.switch { flex: none; width: 52px; height: 32px; padding: 3px; border-radius: 16px; background: var(--outline); transition: background-color 160ms ease; }
+.switch::after { content: ''; display: block; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform 160ms ease; }
+[aria-checked='true'] > .switch { background: var(--accent); }
+[aria-checked='true'] > .switch::after { transform: translateX(20px); }
+.settings-list > li:has(> .setting-title) { padding: 20px 0 16px; }
+.settings-list .row .button { flex: 1; min-height: 48px; }
+.settings-list [role='status'] { display: flex; flex-direction: column; gap: 4px; }
+.settings-list [role='status']:empty { display: none; }
+.import-review { display: flex; flex-direction: column; gap: 10px; line-height: 1.45; }
+.import-review:focus { outline: none; }
+@media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Draft } from '../db';
 import { navigate, href } from '../router';
-import { setPasscode } from '../ai';
+import { aiEnabled, setPasscode } from '../ai';
 import type { Tags } from '../tags';
 import TagForm from '../TagForm';
 import {
@@ -96,8 +96,8 @@ export default function PhotoAdd() {
           Upload photos
         </button>
         <p className="muted small">
-          Pick one photo or up to {MAX_BATCH} at once. Photos are resized on your phone and location data is removed. AI
-          suggests tags, and you check each photo before it’s saved.
+          Pick one photo or up to {MAX_BATCH} at once. Photos are resized on your phone and location data is removed.{' '}
+          {aiEnabled() ? 'AI suggests tags, and you check each photo before it’s saved.' : 'You fill in the tags before each photo is saved.'}
         </p>
       </div>
     );
@@ -265,6 +265,16 @@ function Review({
         </button>
       </div>
       <span className="muted small">Or fill in the tags yourself below.</span>
+    </div>
+  ) : result.reason === 'off' ? (
+    <div className="notice">
+      <span>{result.message}</span>
+      {/* Turned on since this photo was prepared. */}
+      {aiEnabled() && (
+        <button type="button" className="button secondary" onClick={() => void retag([draft])}>
+          Tag with AI
+        </button>
+      )}
     </div>
   ) : (
     <div className="notice" role="alert">

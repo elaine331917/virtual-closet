@@ -1,12 +1,14 @@
 # Virtual Closet
 
-An installable web app (PWA) for your clothes. Done so far: the app shell and three tabs (Milestones 1–2), clothing templates with bulk add (Milestone 3), and photo upload, one at a time or in batches of up to 10, with AI tag suggestions you check before saving (Milestone 5). Wireframes and flows: [docs/flows.md](docs/flows.md).
+An installable web app (PWA) for your clothes. Done so far: the app shell and tabs (Milestones 1–2), clothing templates with bulk add (Milestone 3), and photo upload, one at a time or in batches of up to 10, with AI tag suggestions you check before saving (Milestone 5), and closet backups in the Settings tab. Wireframes and flows: [docs/flows.md](docs/flows.md).
 
 - React + TypeScript + Vite, `vite-plugin-pwa` (offline + installable), Dexie (photos stored on the device in IndexedDB).
 - Photos are resized to 1600 px on the phone and re-encoded as JPEG, which strips EXIF/location data.
 - AI tagging: the app sends a 768 px copy to the Worker (`worker/index.ts`), which checks a passcode and asks Gemini Flash-Lite for tags. The Gemini key stays on the Worker. Without AI (offline, no passcode, or an error) you fill in the tags yourself, with the color sampled from the middle of the photo. In a batch, photos are tagged 2 at a time while you check the first ones; if Gemini's rate limit is hit, the batch pauses 20 s and tries that photo once more.
 - Weather auto-fill: type your city once on the New outfit form (Open-Meteo geocoding; the name and coordinates rounded to about 1 km are saved on the phone). The form then asks Open-Meteo, straight from the browser, for today's feels-like high and low and chance of rain, caches it for an hour, and pre-picks the Weather chip (Rain, Hot, Cold or Mild; rules in `src/weather.ts`). You can still tap another chip. With no city, offline or on an error, nothing is pre-picked. Open-Meteo needs no key and is free for non-commercial use.
 - AI outfit picks (experiment): the outfit rules make a shortlist of 12 valid outfits, and the Worker's `/api/outfits` asks Gemini to reorder it for style and your 👍/👎 history. Gemini can only choose among the rules' outfits. Without AI the deck is the rules' own top 3. A tally under the New outfit form compares AI cards with rule cards.
+- Settings has an Enable AI switch (on by default) that covers both photo tags and outfit picks. While it's off, the app never calls `/api/*`.
+- Backups (`src/backup.ts`, `src/zip.ts`): Settings exports the closet as one zip: `closet.json` (items, saved outfits, votes, never-pair rules, weather city) plus the photos, unencrypted. The AI passcode and unfinished batch photos are left out. Importing merges: nothing is removed, and if an item is both on the phone and in the backup, the one edited last wins. Importing the same file twice changes nothing, so an interrupted import is finished by running it again. Nothing is uploaded.
 
 ## Run locally
 
@@ -45,6 +47,6 @@ nvm use && npm run deploy
 
 1. Open https://virtual-closet.elaine13.workers.dev in **Safari**.
 2. Tap the **Share** button, scroll down, and tap **Add to Home Screen**, then **Add**.
-3. Open **Closet** from your Home Screen and add photos there. Photos saved in the Safari tab stay in Safari and do not carry over to the installed app.
+3. Open **Closet** from your Home Screen and add photos there. Photos saved in the Safari tab stay in Safari and do not carry over to the installed app, unless you export a backup in the Safari tab (Settings) and import it in the app.
 
 Updates arrive automatically: after a deploy, open the app, close it, and open it again.

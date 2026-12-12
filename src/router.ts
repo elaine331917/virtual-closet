@@ -3,7 +3,7 @@ import { useMemo, useSyncExternalStore } from 'react';
 /**
  * Routes live in the URL hash (#/closet, #/item/<id>), so the static Worker and offline cache need no server routes.
  */
-export const tabs = ['closet', 'add', 'outfits'] as const;
+export const tabs = ['closet', 'add', 'outfits', 'settings'] as const;
 export type Tab = (typeof tabs)[number];
 export type Route = { name: Tab } | { name: 'item'; id: string };
 

@@ -4,12 +4,13 @@ import TabBar from './TabBar';
 import Closet from './screens/Closet';
 import Add from './screens/Add';
 import Outfits from './screens/Outfits';
+import Settings from './screens/Settings';
 import ItemEdit from './screens/ItemEdit';
 import Screen, { useTransitionDir } from './Screen';
 
-const screens = { closet: Closet, add: Add, outfits: Outfits };
+const screens = { closet: Closet, add: Add, outfits: Outfits, settings: Settings };
 // Tabs left to right; editing an item sits just past the Closet tab.
-const rank = { closet: 0, item: 0.5, add: 1, outfits: 2 };
+const rank = { closet: 0, item: 0.5, add: 1, outfits: 2, settings: 3 };
 
 function TabScreen({ tab }: { tab: Tab }) {
   const View = screens[tab];

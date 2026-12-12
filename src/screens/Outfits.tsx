@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, pairKey, type Feedback, type Item, type NeverPair, type Occasion, type Outfit, type Weather } from '../db';
+import { aiEnabled } from '../ai';
 import { href } from '../router';
 import { OCCASIONS, WEATHERS } from '../tags';
 import { presetColors } from '../templates';
@@ -273,6 +274,7 @@ function Suggestion({ req, onBack }: { req: Request; onBack: () => void }) {
         neverPair: extra.never ? [...neverPair, extra.never] : neverPair,
         recent: savedAll.filter((o) => o.savedAt > Date.now() - 14 * DAY).map((o) => o.itemIds),
         saved: savedAll.map((o) => o.itemIds),
+        ai: aiEnabled(),
         previous: thrown && order.current ? { order: order.current, thrown } : null,
       });
       const show = (r: Dealt) => {

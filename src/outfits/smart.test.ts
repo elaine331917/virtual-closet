@@ -191,6 +191,19 @@ describe('dealDeck', () => {
     expect(ask).not.toHaveBeenCalled();
   });
 
+  it('uses the rules alone when AI is off, even with an answer cached or an order to reuse', async () => {
+    const first = await dealDeck(base({ ask: askPicking(5, 9, 1, 2, 7) }));
+    if (!first.ok) throw new Error(first.message);
+    const ask = askPicking(5);
+    for (const previous of [null, { order: first.order!, thrown: first.cards[0].itemIds }]) {
+      const d = dealDeck(base({ ai: false, ask, previous }));
+      if ('then' in d || !d.ok) throw new Error('expected a deck at once');
+      expect(d.cards.map((c) => c.pickedBy)).toEqual(['rules', 'rules', 'rules']);
+      expect(d.note).toBe('');
+    }
+    expect(ask).not.toHaveBeenCalled();
+  });
+
   it('re-deals after a 👎 from the cached order without a call', async () => {
     const first = await dealDeck(base({ ask: askPicking(5, 9, 1, 2, 7) }));
     if (!first.ok) throw new Error(first.message);

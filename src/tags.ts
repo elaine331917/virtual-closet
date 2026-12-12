@@ -24,7 +24,7 @@ export const slotFor: Record<Category, Slot> = {
 /** What AI tagging returned: tags, or why there are none (the app then falls back to manual tags). */
 export type TagResult =
   | { ok: true; tags: Tags }
-  | { ok: false; reason: 'passcode' | 'offline' | 'unavailable' | 'busy'; message: string };
+  | { ok: false; reason: 'off' | 'passcode' | 'offline' | 'unavailable' | 'busy'; message: string };
 
 export interface Tags {
   name: string;
