@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Item } from '../db';
 import { href } from '../router';
-import { presetColors, shapeById, shapes, type ShapeId } from '../templates';
+import { presetColors, shapeById, templates, type ShapeId } from '../templates';
 import ShapeIcon from '../templates/ShapeIcon';
 import ColorPicker from '../ColorPicker';
 import PhotoAdd from './PhotoAdd';
@@ -49,7 +49,7 @@ interface Draft {
 }
 
 /**
- * Bulk add. Each tap on a category adds one item (tap Tee twice for two tees) and selects it.
+ * Bulk add. Each tap on a category adds one item (tap Shirt twice for two shirts) and selects it.
  * The color you pick applies only to the selected item, and new items start in the last color used.
  */
 function TemplateAdd() {
@@ -125,7 +125,7 @@ function TemplateAdd() {
         <h2 className="step">1. Tap a category to add it</h2>
         <p className="muted small">Tap twice for two of the same.</p>
         <div className="shape-grid">
-          {shapes.map((s) => {
+          {templates.map((s) => {
             const k = drafts.filter((d) => d.shape === s.id).length;
             return (
               <button
@@ -140,7 +140,7 @@ function TemplateAdd() {
                     {k}
                   </span>
                 )}
-                <ShapeIcon shape={s.id} color="#e6dfe3" />
+                <ShapeIcon shape={s.id} color="#ab8291" />
                 <span>{s.name}</span>
               </button>
             );
