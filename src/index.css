@@ -9,6 +9,7 @@
   --accent: #6b4656; /* deep mauve, white text on it: 8:1 */
   --outline: #6a766f; /* dim grey, input and control outlines: 3:1+ */
   --decor: #ab8291; /* dusty mauve, decoration only */
+  --thistle: #e5cedc; /* decoration only: closet shelves */
   --error: #8a2f2f; /* 7:1 on bg */
   --tabbar-h: 64px;
 
@@ -111,39 +112,151 @@ h1 { font-size: 30px; font-weight: 700; margin: 0; }
 .empty { display: flex; flex-direction: column; gap: 12px; align-items: stretch; text-align: center; margin-top: 24px; }
 .empty p { margin: 0; color: var(--muted); }
 
-.grid {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px 12px;
-}
-.grid li { min-width: 0; }
-.tile-link { display: flex; flex-direction: column; gap: 6px; color: var(--ink); text-decoration: none; border-radius: 14px; }
-.tile-link:active .tile { border-color: var(--outline); }
-.tile {
+/* Closet rows: clothes hang from rods, shoes and accessories sit on shelves, cards overlap like a real closet. */
+.rail-rows { display: flex; flex-direction: column; gap: 14px; margin: 4px -24px 0; }
+.rail-row { display: flex; flex-direction: column; gap: 6px; }
+.rail-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 24px; min-height: 22px; }
+.rail-head h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.rail-head .muted { font-size: 13px; }
+.rail {
   position: relative;
-  aspect-ratio: 1;
+  height: 160px;
+  overflow-x: clip;
+  perspective: 700px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.rail[data-hanging='true']::before {
+  content: '';
+  position: absolute;
+  inset: 3px 0 auto;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--outline);
+}
+.rail[data-hanging='false']::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 6px;
+  background: var(--thistle);
+  border-top: 2px solid var(--decor);
+}
+.rail-slot {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 56px);
+  width: 112px;
+  height: 160px;
+  padding-top: 16px;
+  box-sizing: border-box;
+  transition: transform 380ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.hanger {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 112px;
+  height: 16px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rail-card {
+  position: relative;
+  width: 112px;
+  height: 136px;
   border-radius: 14px;
   background: var(--surface);
   border: 1px solid var(--chip);
+  box-shadow: 0 2px 6px rgb(43 50 46 / 0.1);
+  overflow: hidden;
+}
+.rail-card[data-front='true'] { border: 1.5px solid var(--accent); box-shadow: 0 12px 24px rgb(43 50 46 / 0.2); }
+.rail-card > button {
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  cursor: pointer;
 }
-.tile img { width: 100%; height: 100%; object-fit: cover; }
-.tile-name {
-  margin: 0;
+.rail-card > button:focus-visible { outline-offset: -4px; }
+.rail-card .art { width: 100px; height: 100px; }
+.rail-card .art:has(img) { width: 100%; height: 100%; }
+.rail-card .art img { object-fit: cover; border-radius: 0; pointer-events: none; }
+.rail-overlay {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: var(--ink);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(14px);
+  transition: opacity 180ms ease, transform 180ms ease, visibility 0s linear 180ms;
+}
+.rail-overlay[data-open='true'],
+.rail-card:has(:focus-visible) .rail-overlay {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+@media (hover: hover) {
+  .rail-card[data-front='true']:hover .rail-overlay {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: opacity 180ms ease, transform 180ms ease;
+  }
+}
+.rail-name {
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rail-edit {
+  min-height: 44px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  font-size: 13px;
-  font-weight: 500;
-  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
 }
-.tile-name span:not(.dot) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rail-edit svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rail-empty {
+  margin: 0 24px;
+  height: 136px;
+  border: 1.5px dashed var(--outline);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 15px;
+}
+.rail-empty a { min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .rail-slot, .rail-overlay { transition: none; } }
 .dot { width: 10px; height: 10px; flex-shrink: 0; border-radius: 50%; border: 1px solid var(--outline); }
 .sr-only {
   position: absolute;
@@ -535,11 +648,11 @@ button.back { border: 0; background: none; padding: 0 6px; color: var(--ink); fo
 }
 
 /* Tap feedback */
-.button, .chip, .icon-button, .shape-tile, .swatch, .draft, .outfit-card, .tile, .segmented button {
+.button, .chip, .icon-button, .shape-tile, .swatch, .draft, .outfit-card, .segmented button {
   transition: transform 120ms ease, background-color 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
 }
 .button:active:not(:disabled), .chip:active:not(:disabled), .icon-button:active:not(:disabled),
-.shape-tile:active, .draft:active, .outfit-card:active, .tile-link:active .tile { transform: scale(0.97); }
+.shape-tile:active, .draft:active, .outfit-card:active { transform: scale(0.97); }
 .swatch:active { transform: scale(0.9); }
 .tabbar a::after { width: 6px; transition: width 220ms ease, background-color 220ms ease; }
 .tabbar a[aria-current='page']::after { width: 20px; }
@@ -597,7 +710,7 @@ button.back { border: 0; background: none; padding: 0 6px; color: var(--ink); fo
   @keyframes screen-fade { from { opacity: 0; } }
   .card-face { animation: screen-fade 200ms ease both; }
   .card-face::after { display: none; }
-  .button:active, .chip:active, .icon-button:active, .shape-tile:active, .draft:active, .outfit-card:active, .tile-link:active .tile, .swatch:active { transform: none; }
+  .button:active, .chip:active, .icon-button:active, .shape-tile:active, .draft:active, .outfit-card:active, .swatch:active { transform: none; }
 }
 
 /* Which card of the deck is showing */

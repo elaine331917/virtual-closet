@@ -11,10 +11,21 @@ import {
   toggle,
   type ClosetFilters,
 } from '../closetFilter';
-import { db, type Item } from '../db';
-import { href, itemHref } from '../router';
-import ShapeIcon from '../templates/ShapeIcon';
+import { groupRows } from '../closetRows';
+import { db } from '../db';
+import { href } from '../router';
+import ClosetRow from './ClosetRow';
 import FilterSheet from './FilterSheet';
+
+// Which card is in front of each row, kept for this visit so it stays put after editing an item.
+const FRONT_KEY = 'vc-closet-front';
+function loadFront(): Record<string, string> {
+  try {
+    return JSON.parse(sessionStorage.getItem(FRONT_KEY) ?? '{}');
+  } catch {
+    return {};
+  }
+}
 
 export default function Closet() {
   const [filters, setFiltersState] = useState<ClosetFilters>(loadFilters);
@@ -25,6 +36,25 @@ export default function Closet() {
   const shown = useMemo(() => (items ? applyFilters(items, filters) : undefined), [items, filters]);
   const count = (k: number) => (k === 1 ? '1 item' : `${k} items`);
   const picked = selectedCount(filters);
+  const rows = useMemo(() => (items && shown ? groupRows(items, shown, picked > 0) : []), [items, shown, picked]);
+  const [front, setFrontState] = useState<Record<string, string>>(loadFront);
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  const setFront = (rowId: string, itemId: string) => {
+    const next = { ...front, [rowId]: itemId };
+    setFrontState(next);
+    sessionStorage.setItem(FRONT_KEY, JSON.stringify(next));
+  };
+
+  // A tap anywhere but a card closes the open name and Edit button.
+  useEffect(() => {
+    if (!openId) return;
+    const close = (e: PointerEvent) => {
+      if (!(e.target instanceof Element && e.target.closest('.rail-card'))) setOpenId(null);
+    };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [openId]);
 
   const setFilters = (f: ClosetFilters) => {
     setFiltersState(f);
@@ -125,42 +155,20 @@ export default function Closet() {
         </>
       )}
 
-      <ul className="grid">
-        {shown?.map((item) => (
-          <ItemTile key={item.id} item={item} />
-        ))}
-      </ul>
+      {shown && shown.length > 0 && (
+        <div className="rail-rows">
+          {rows.map((row) => (
+            <ClosetRow
+              key={row.id}
+              row={row}
+              frontId={front[row.id]}
+              onFront={(id) => setFront(row.id, id)}
+              openId={openId}
+              onOpen={setOpenId}
+            />
+          ))}
+        </div>
+      )}
     </>
   );
-}
-
-function ItemTile({ item }: { item: Item }) {
-  return (
-    <li>
-      <a className="tile-link" href={itemHref(item.id)}>
-        <div className="tile">
-          {item.photoId != null ? (
-            <PhotoImage photoId={item.photoId} />
-          ) : item.shape ? (
-            <ShapeIcon shape={item.shape} color={item.color ?? '#e6dfe3'} size={72} />
-          ) : null}
-        </div>
-        <p className="tile-name">
-          {item.color && <span className="dot" style={{ background: item.color }} aria-hidden="true" />}
-          <span>{item.name}</span>
-          {item.colorName && <span className="sr-only">, {item.colorName}</span>}
-          <span className="sr-only">, edit</span>
-        </p>
-      </a>
-    </li>
-  );
-}
-
-function PhotoImage({ photoId }: { photoId: number }) {
-  const photo = useLiveQuery(() => db.photos.get(photoId), [photoId]);
-  const url = useMemo(() => (photo ? URL.createObjectURL(photo.thumb ?? photo.image) : null), [photo]);
-  useEffect(() => () => {
-    if (url) URL.revokeObjectURL(url);
-  }, [url]);
-  return url ? <img src={url} alt="" /> : null;
 }
