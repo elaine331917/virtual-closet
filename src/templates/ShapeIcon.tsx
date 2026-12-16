@@ -11,7 +11,7 @@ export default function ShapeIcon({ shape, color, size = 40 }: { shape: ShapeId;
         d={d}
         fill={color}
         fillRule="nonzero"
-        stroke="#2b322e"
+        stroke="#2b1a0e"
         strokeOpacity={0.4}
         strokeWidth={2}
         strokeLinejoin="round"
@@ -20,7 +20,7 @@ export default function ShapeIcon({ shape, color, size = 40 }: { shape: ShapeId;
         <path
           d={lines}
           fill="none"
-          stroke={dark ? '#ffffff' : '#2b322e'}
+          stroke={dark ? '#ffffff' : '#2b1a0e'}
           strokeOpacity={dark ? 0.6 : 0.4}
           strokeWidth={2}
           strokeLinecap="round"

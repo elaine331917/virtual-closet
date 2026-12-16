@@ -6,6 +6,7 @@ import { changedFields, itemToTags, tagsToItemFields, type Tags } from '../tags'
 import ShapeIcon from '../templates/ShapeIcon';
 import TagForm from '../TagForm';
 import { Preview } from './PhotoAdd';
+import Crown from '../Crown';
 
 /** Edit an item's tags, or delete it. Opened by tapping a tile in the closet. */
 export default function ItemEdit({ id }: { id: string }) {
@@ -14,13 +15,13 @@ export default function ItemEdit({ id }: { id: string }) {
 
   return (
     <>
-      <header className="screen-head">
+      <Crown>
         <a className="back" href={href('closet')}>
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
           Closet
         </a>
         <h1>Edit item</h1>
-      </header>
+      </Crown>
       {item === null && (
         <div className="empty">
           <p>This item isn’t in your closet anymore.</p>

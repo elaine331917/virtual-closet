@@ -10,7 +10,7 @@ export default function ItemArt({ item }: { item: Item }) {
       {item.photoId != null ? (
         <PhotoArt photoId={item.photoId} />
       ) : item.shape ? (
-        <ShapeIcon shape={item.shape} color={item.color ?? '#e6dfe3'} size={100} />
+        <ShapeIcon shape={item.shape} color={item.color ?? '#e6d9c4'} size={100} />
       ) : null}
     </span>
   );

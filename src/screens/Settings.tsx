@@ -15,6 +15,7 @@ import {
 import { db } from '../db';
 import { CitySearch } from '../outfits/WeatherAuto';
 import { getCity, setCity } from '../weather';
+import Crown from '../Crown';
 
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const join = (parts: string[]) => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`);
@@ -32,10 +33,12 @@ const message = (err: unknown, fallback: string) => {
 export default function Settings() {
   return (
     <>
-      <header className="screen-head">
-        <h1>Settings</h1>
-        <p className="muted small">Version {__APP_VERSION__}</p>
-      </header>
+      <Crown>
+        <div className="crown-title">
+          <h1>Settings</h1>
+          <p>Version {__APP_VERSION__}</p>
+        </div>
+      </Crown>
       <ul className="settings-list">
         <Location />
         <EnableAi />

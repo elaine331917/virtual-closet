@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { launch } from './launch';
 import { useRoute, type Tab } from './router';
 import TabBar from './TabBar';
 import Closet from './screens/Closet';
@@ -22,6 +23,10 @@ export default function App() {
   const key = route.name === 'item' ? `item/${route.id}` : route.name;
   const mainRef = useRef<HTMLElement>(null);
   const dir = useTransitionDir(key, rank[route.name]);
+
+  useEffect(() => {
+    launch.firstScreen = false;
+  }, []);
 
   // On tab change, start at the top and move focus to the new screen for screen readers.
   useEffect(() => {

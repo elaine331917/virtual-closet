@@ -10,7 +10,7 @@ export interface RowDef {
   id: RowId;
   label: string;
   categories: (Category | undefined)[];
-  /** Clothes hang from a rod; everything else sits on a shelf. */
+  /** Clothes hang from a rod as cards you flip through; everything else stands on a shelf that scrolls. */
   hanging: boolean;
   /** Shown when the closet has nothing for this row. */
   empty: string;
@@ -82,3 +82,7 @@ export function swipeSteps(dx: number): number {
   if (Math.abs(dx) < 24) return 0;
   return -Math.sign(dx) * Math.max(1, Math.round(Math.abs(dx) / 40));
 }
+
+/** The wooden bar of a hanger, in its 112×32 drawing. Also clips the bar's wood grain. */
+export const HANGER_BAR =
+  'M10 28C30 19 46 18 56 18s26 1 46 10c1.5 2-.5 4.5-3 3.5C82 25.5 66 24.5 56 24.5S30 25.5 13 31.5c-2.5 1-4.5-1.5-3-3.5z';

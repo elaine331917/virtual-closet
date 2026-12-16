@@ -28,8 +28,8 @@ export default defineConfig({
         name: 'Virtual Closet',
         short_name: 'Closet',
         description: 'Your clothes, on your phone.',
-        theme_color: '#f3eaf4',
-        background_color: '#f3eaf4',
+        theme_color: '#4a2c1a',
+        background_color: '#f3e7d3',
         display: 'standalone',
         start_url: '/',
         icons: [
@@ -38,7 +38,11 @@ export default defineConfig({
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
-      workbox: { navigateFallbackDenylist: [/^\/api\//] },
+      workbox: {
+        navigateFallbackDenylist: [/^\/api\//],
+        // Fonts too, so the closet's wardrobe labels look right offline.
+        globPatterns: ['**/*.{js,wasm,css,html,woff2}'],
+      },
       devOptions: { enabled: true },
     }),
   ],

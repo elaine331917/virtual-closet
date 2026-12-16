@@ -11,6 +11,7 @@ import Collage from '../outfits/Collage';
 import Deck, { type DeckHandle } from '../outfits/Deck';
 import Screen, { useTransitionDir } from '../Screen';
 import WeatherAuto from '../outfits/WeatherAuto';
+import Crown from '../Crown';
 
 type Extra = { feedback?: Pick<Feedback, 'itemIds' | 'vote'>; never?: NeverPair };
 type View = { kind: 'list' } | { kind: 'form' } | { kind: 'result'; req: Request } | { kind: 'saved'; id: string };
@@ -93,9 +94,9 @@ function OutfitList({ onCreate, onOpen }: { onCreate: () => void; onOpen: (id: s
 
   return (
     <>
-      <header className="screen-head">
+      <Crown>
         <h1>Outfits</h1>
-      </header>
+      </Crown>
       <button className="button primary" onClick={onCreate}>
         Create new outfit
       </button>
@@ -146,10 +147,10 @@ function OutfitForm({
   const score = useLiveQuery(async () => tally(await db.feedback.toArray(), await db.outfits.toArray()), []);
   return (
     <>
-      <header className="screen-head">
+      <Crown>
         <Back label="Outfits" onClick={onBack} />
         <h1>New outfit</h1>
-      </header>
+      </Crown>
 
       <section className="field">
         <h2 className="step" id="occ-pick">
@@ -315,11 +316,13 @@ function Suggestion({ req, onBack }: { req: Request; onBack: () => void }) {
   );
 
   const header = (
-    <header className="screen-head">
+    <Crown>
       <Back label="New outfit" onClick={onBack} />
-      <h1>Your outfits</h1>
-      <span className="muted">{summary(req)}</span>
-    </header>
+      <div className="crown-title">
+        <h1>Your outfits</h1>
+        <p>{summary(req)}</p>
+      </div>
+    </Crown>
   );
 
   if (!result && !loading) return header;
@@ -530,11 +533,13 @@ function SavedOutfit({ id, onBack }: { id: string; onBack: () => void }) {
 
   return (
     <>
-      <header className="screen-head">
+      <Crown>
         <Back label="Outfits" onClick={onBack} />
-        <h1>Saved outfit</h1>
-        {outfit && <span className="muted">{summary(outfit)}</span>}
-      </header>
+        <div className="crown-title">
+          <h1>Saved outfit</h1>
+          {outfit && <p>{summary(outfit)}</p>}
+        </div>
+      </Crown>
       {outfit === null && <p className="placeholder">This outfit was deleted.</p>}
       {outfit && byId && (
         <>

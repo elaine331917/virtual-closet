@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   applyFilters,
@@ -11,11 +11,14 @@ import {
   toggle,
   type ClosetFilters,
 } from '../closetFilter';
-import { groupRows } from '../closetRows';
+import { groupRows, HANGER_BAR } from '../closetRows';
 import { db } from '../db';
+import { launch } from '../launch';
 import { href } from '../router';
 import ClosetRow from './ClosetRow';
 import FilterSheet from './FilterSheet';
+import WardrobeDoors from './WardrobeDoors';
+import Crown from '../Crown';
 
 // Which card is in front of each row, kept for this visit so it stays put after editing an item.
 const FRONT_KEY = 'vc-closet-front';
@@ -39,6 +42,12 @@ export default function Closet() {
   const rows = useMemo(() => (items && shown ? groupRows(items, shown, picked > 0) : []), [items, shown, picked]);
   const [front, setFrontState] = useState<Record<string, string>>(loadFront);
   const [openId, setOpenId] = useState<string | null>(null);
+  const crown = useRef<HTMLElement>(null);
+  // The doors open once, when the app launches on the Closet, and never with Reduce Motion on.
+  const [doors, setDoors] = useState(
+    () => launch.firstScreen && !matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+  const doorsDone = useCallback(() => setDoors(false), []);
 
   const setFront = (rowId: string, itemId: string) => {
     const next = { ...front, [rowId]: itemId };
@@ -50,7 +59,7 @@ export default function Closet() {
   useEffect(() => {
     if (!openId) return;
     const close = (e: PointerEvent) => {
-      if (!(e.target instanceof Element && e.target.closest('.rail-card'))) setOpenId(null);
+      if (!(e.target instanceof Element && e.target.closest('.peek'))) setOpenId(null);
     };
     document.addEventListener('pointerdown', close);
     return () => document.removeEventListener('pointerdown', close);
@@ -73,32 +82,37 @@ export default function Closet() {
     });
   };
 
+  const hasItems = !!items && items.length > 0;
+
   return (
-    <>
-      <header className="screen-head">
-        <h1>Closet</h1>
-      </header>
+    <div className="wardrobe">
+      <svg className="defs" width="0" height="0" aria-hidden="true">
+        <defs>
+          <linearGradient id="hanger-wood" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#d49b66" />
+            <stop offset="1" stopColor="#8e5a33" />
+          </linearGradient>
+          <clipPath id="hanger-clip">
+            <path d={HANGER_BAR} />
+          </clipPath>
+        </defs>
+      </svg>
 
-      {items && items.length === 0 && (
-        <div className="empty">
-          <p>Your closet is empty.</p>
-          <a className="button primary" href={href('add')}>
-            Add your first item
-          </a>
-        </div>
-      )}
-
-      {items && items.length > 0 && (
-        <>
-          <div className="filter-bar">
+      <Crown ref={crown} page={false}>
+        <div className="crown-row">
+          <div className="crown-title">
+            <h1>Closet</h1>
+            {hasItems && <p aria-live="polite">{count(shown!.length)}</p>}
+          </div>
+          {hasItems && (
             <button
               ref={filterButton}
               type="button"
-              className="button secondary filter-button"
+              className="crown-filter"
               aria-haspopup="dialog"
               onClick={() => setSheetOpen(true)}
             >
-              <svg className="stroke-icon" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 6h16M7 12h10M10 18h4" />
               </svg>
               Filters
@@ -110,54 +124,47 @@ export default function Closet() {
                 </span>
               )}
             </button>
-            <p className="muted" aria-live="polite">
-              {count(shown!.length)}
-            </p>
+          )}
+        </div>
+
+        {hasItems && pills.length > 0 && (
+          <ul ref={pillList} className="pills" aria-label="Active filters">
+            {pills.map((p, i) => (
+              <li key={`${p.kind}:${p.value}`}>
+                <button type="button" className="pill" aria-label={`Remove ${p.label} filter`} onClick={() => removePill(i)}>
+                  {p.label}
+                  <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 6l12 12M18 6L6 18" />
+                  </svg>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Crown>
+
+      <div className="wardrobe-inside">
+        {items && items.length === 0 && (
+          <div className="empty">
+            <p>Your closet is empty.</p>
+            <a className="button primary" href={href('add')}>
+              Add your first item
+            </a>
           </div>
+        )}
 
-          {pills.length > 0 && (
-            <ul ref={pillList} className="pills" aria-label="Active filters">
-              {pills.map((p, i) => (
-                <li key={`${p.kind}:${p.value}`}>
-                  <button
-                    type="button"
-                    className="pill"
-                    aria-label={`Remove ${p.label} filter`}
-                    onClick={() => removePill(i)}
-                  >
-                    {p.label}
-                    <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true">
-                      <path d="M6 6l12 12M18 6L6 18" />
-                    </svg>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+        {hasItems && shown!.length === 0 && (
+          <div className="empty">
+            <p>No items match these filters.</p>
+            <button type="button" className="button secondary" onClick={() => setFilters(emptyFilters())}>
+              Clear filters
+            </button>
+          </div>
+        )}
 
-          {shown!.length === 0 && (
-            <div className="empty">
-              <p>No items match these filters.</p>
-              <button type="button" className="button secondary" onClick={() => setFilters(emptyFilters())}>
-                Clear filters
-              </button>
-            </div>
-          )}
-
-          <FilterSheet
-            open={sheetOpen}
-            items={items}
-            filters={filters}
-            shownCount={shown!.length}
-            onChange={setFilters}
-            onClose={() => setSheetOpen(false)}
-          />
-        </>
-      )}
-
-      {shown && shown.length > 0 && (
-        <div className="rail-rows">
-          {rows.map((row) => (
+        {shown &&
+          shown.length > 0 &&
+          rows.map((row) => (
             <ClosetRow
               key={row.id}
               row={row}
@@ -167,8 +174,20 @@ export default function Closet() {
               onOpen={setOpenId}
             />
           ))}
-        </div>
+      </div>
+
+      {hasItems && (
+        <FilterSheet
+          open={sheetOpen}
+          items={items!}
+          filters={filters}
+          shownCount={shown!.length}
+          onChange={setFilters}
+          onClose={() => setSheetOpen(false)}
+        />
       )}
-    </>
+
+      {doors && <WardrobeDoors crown={crown} onDone={doorsDone} />}
+    </div>
   );
 }

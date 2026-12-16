@@ -6,6 +6,7 @@ import { presetColors, shapeById, templates, type ShapeId } from '../templates';
 import ShapeIcon from '../templates/ShapeIcon';
 import ColorPicker from '../ColorPicker';
 import PhotoAdd from './PhotoAdd';
+import Crown from '../Crown';
 
 type Mode = 'templates' | 'photo';
 
@@ -19,9 +20,9 @@ export default function Add() {
 
   return (
     <>
-      <header className="screen-head">
+      <Crown>
         <h1>Add items</h1>
-      </header>
+      </Crown>
 
       <div className="segmented" role="tablist" aria-label="How to add">
         {(['templates', 'photo'] as const).map((m) => (
@@ -140,7 +141,7 @@ function TemplateAdd() {
                     {k}
                   </span>
                 )}
-                <ShapeIcon shape={s.id} color="#ab8291" />
+                <ShapeIcon shape={s.id} color="#c9a27a" />
                 <span>{s.name}</span>
               </button>
             );
